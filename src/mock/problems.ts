@@ -41,6 +41,17 @@ export const invalidSyntax = () =>
     detail: "The given request body could not be parsed as JSON.",
   });
 
+/**
+ * The `500` publiq's test environment returns for `PUT /events/{id}/price-info` when the base
+ * price has no name (seen on io-test, December 2026).
+ */
+export const basePriceWithoutName = () =>
+  new MockProblem({
+    type: "about:blank",
+    title: "Translated data should be an associative array with at least one value.",
+    status: 500,
+  });
+
 /** A `400 invalid-data` problem with one schema error per failing JSON pointer. */
 export const invalidData = (schemaErrors: { jsonPointer: string; error: string }[]) =>
   new MockProblem({
