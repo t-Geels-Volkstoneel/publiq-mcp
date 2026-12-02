@@ -94,6 +94,8 @@ This repository is also a Claude Code plugin marketplace. The plugin starts the 
 and adds the usage guide as a skill, so you do not need to clone or build anything. You only need
 [Node.js](https://nodejs.org) 22.12 or newer.
 
+**From a terminal:**
+
 ```bash
 claude plugin marketplace add t-Geels-Volkstoneel/publiq-mcp
 ```
@@ -102,24 +104,57 @@ claude plugin marketplace add t-Geels-Volkstoneel/publiq-mcp
 claude plugin install publiq-uitdatabank@publiq-mcp
 ```
 
-Or, in Claude Code: `/plugin install publiq-uitdatabank --marketplace t-Geels-Volkstoneel/publiq-mcp`.
+The plugin is installed for your user (all projects). Add `--scope project` to the install
+command to share it with everyone who works in the current repository instead. A plugin installed
+from a terminal loads the next time you start Claude Code; in a session that is already open, run
+`/reload-plugins`.
 
-When you enable the plugin, Claude Code asks for its settings. Change them later with `/config`
-(the client secret with `/plugin`):
+**Inside Claude Code:**
 
-| Setting            | Default | Meaning                                                                                     |
-| ------------------ | ------- | ------------------------------------------------------------------------------------------- |
-| publiq environment | `mock`  | `mock`, `test` or `production`.                                                             |
-| Client id          | empty   | Required for `test` and `production`.                                                       |
-| Client secret      | empty   | Required for `test` and `production`. Stored in the system keychain, not in settings files. |
-| Read-only          | off     | Only offer the read tools.                                                                  |
+```text
+/plugin marketplace add t-Geels-Volkstoneel/publiq-mcp
+```
 
-Nothing pre-built is shipped. When Claude Code installs or updates the plugin, it installs the
-dependencies pinned in `package-lock.json` without running any install scripts
+```text
+/plugin install publiq-uitdatabank@publiq-mcp
+```
+
+The second command opens the plugin's details, where you choose the scope and confirm. From
+Claude Code 2.1.275 you can do both steps at once with
+`/plugin install publiq-uitdatabank --marketplace t-Geels-Volkstoneel/publiq-mcp`.
+
+**Settings.** When you enable the plugin, Claude Code asks for its settings:
+
+| Setting            | Default | Meaning                                                                                |
+| ------------------ | ------- | -------------------------------------------------------------------------------------- |
+| publiq environment | `mock`  | `mock`, `test` or `production`.                                                        |
+| Client id          | empty   | Required for `test` and `production`.                                                  |
+| Client secret      | empty   | Required for `test` and `production`. Stored in your system's secure credential store. |
+| Read-only          | off     | Only offer the read tools.                                                             |
+
+To change them later, open `/plugin`, go to **Installed**, select `publiq-uitdatabank` and choose
+**Configure options**. The settings other than the client secret also appear in `/config`.
+
+**Updates.** Claude Code does not update plugins from this marketplace automatically. Update with:
+
+```bash
+claude plugin update publiq-uitdatabank@publiq-mcp
+```
+
+Or turn on automatic updates: open `/plugin`, go to **Marketplaces**, select `publiq-mcp` and
+switch auto-update on. Every release bumps the plugin's version, so each one shows up as an
+update.
+
+**How it runs.** Nothing pre-built is shipped. When Claude Code installs or updates the plugin, it
+installs the dependencies pinned in `package-lock.json` without running any install scripts
 ([docs](https://code.claude.com/docs/en/plugins/loading#node-js-package-dependencies)).
 `plugin/server.mjs` then runs the TypeScript in `src/` through tsx, so the code that runs is
-exactly the code in this repository. The plugin's version follows `package.json`: every release
-is offered to users as an update.
+exactly the code in this repository. If that dependency install fails (it needs access to the npm
+registry and has a 60-second limit), the plugin still loads but the server does not start: the
+`uitdatabank` tools are missing. Updating or reinstalling the plugin retries the install.
+
+Sources: [Discover plugins](https://code.claude.com/docs/en/discover-plugins),
+[Plugins reference](https://code.claude.com/docs/en/plugins-reference).
 
 ### Claude Code (manual)
 
@@ -219,14 +254,15 @@ Rules the server checks at start-up, so mistakes fail loudly instead of silently
 
 ## Troubleshooting
 
-| Symptom                                               | Likely cause and fix                                                                    |
-| ----------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| The assistant does not show the tools                 | The path in the config is not absolute, or `npm run build` was not run.                 |
-| `Invalid configuration` at start-up                   | A variable has a wrong value; the message names it.                                     |
-| `Could not obtain an access token ... invalid_client` | Wrong client id or secret, or credentials for the other environment (test/production).  |
-| `Could not reach <host>`                              | No network, a proxy blocks the host, or a URL override is wrong.                        |
-| `publiq API error 403: Forbidden`                     | Your client may not edit that event, e.g. because another organisation created it.      |
-| Search finds nothing in mock mode                     | The mock only has a few sample places and types, and starts empty. Create events first. |
+| Symptom                                               | Likely cause and fix                                                                                            |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| The assistant does not show the tools                 | The path in the config is not absolute, or `npm run build` was not run.                                         |
+| Plugin installed, but no `uitdatabank` tools          | Run `/reload-plugins` or restart Claude Code. Still missing: update the plugin to retry its dependency install. |
+| `Invalid configuration` at start-up                   | A variable has a wrong value; the message names it.                                                             |
+| `Could not obtain an access token ... invalid_client` | Wrong client id or secret, or credentials for the other environment (test/production).                          |
+| `Could not reach <host>`                              | No network, a proxy blocks the host, or a URL override is wrong.                                                |
+| `publiq API error 403: Forbidden`                     | Your client may not edit that event, e.g. because another organisation created it.                              |
+| Search finds nothing in mock mode                     | The mock only has a few sample places and types, and starts empty. Create events first.                         |
 
 The server logs to stderr; most MCP clients show that output in their MCP or server log.
 
