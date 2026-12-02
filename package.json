@@ -1,6 +1,6 @@
 {
   "name": "publiq-uitdatabank-mcp",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "MCP server for managing events in publiq's UiTdatabank via the Entry API",
   "license": "MIT",
   "repository": {

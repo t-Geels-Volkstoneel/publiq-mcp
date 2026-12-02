@@ -1,6 +1,6 @@
 {
   "name": "publiq-uitdatabank",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "displayName": "publiq UiTdatabank",
   "description": "Search, create, update, publish and cancel events in publiq's UiTdatabank (Entry API). Runs against a built-in mock until you enter publiq credentials.",
   "author": { "name": "t-Geels-Volkstoneel", "url": "https://github.com/t-Geels-Volkstoneel" },
