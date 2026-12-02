@@ -48,6 +48,8 @@ const labels = z
   .max(LIMITS.list)
   .transform((values) => [...new Set(values)]);
 
+const NOTHING_TO_UPDATE = "Nothing to update: pass at least one property to change.";
+
 /** Registers the tools that change data in UiTdatabank. Skipped in read-only mode. */
 export function registerWriteTools(server: McpServer, { entryApi }: UitdatabankClients): void {
   server.registerTool(
@@ -195,15 +197,28 @@ export function registerWriteTools(server: McpServer, { entryApi }: UitdatabankC
     },
     ({ eventId, ...changes }, { mcpReq }) =>
       runTool(async () => {
+        if (Object.keys(changes).length === 0) {
+          return errorResult(NOTHING_TO_UPDATE);
+        }
         const conflict = findConflict(changes);
         if (conflict) return errorResult(conflict);
         const { signal } = mcpReq;
-        const result = await applyEventUpdate(entryApi.withSignal(signal), eventId, changes, {
+        const api = entryApi.withSignal(signal);
+        // The Entry API accepts (and stores) changes to a deleted event, so without this check
+        // the update would report success for an event no calendar shows any more (seen on
+        // io-test, December 2026). An unknown id also fails here, before any change is sent.
+        const current = await api.getEvent(eventId);
+        if (current.workflowStatus === "DELETED") {
+          return errorResult(
+            `Event ${eventId} is deleted, so changes would never be shown. Deleting is irreversible: create a new event instead.`,
+          );
+        }
+        const result = await applyEventUpdate(api, eventId, changes, {
           signal,
           onStepApplied: progressReporter(mcpReq),
         });
         if (result.applied.length === 0 && !result.failed) {
-          return errorResult("Nothing to update: pass at least one property to change.");
+          return errorResult(NOTHING_TO_UPDATE);
         }
         if (!result.failed) return jsonResult({ eventId, updated: result.applied });
         return errorResult(

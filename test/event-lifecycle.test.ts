@@ -144,9 +144,26 @@ describe("event lifecycle", () => {
 
     const event = await harness.callJson("get_event", { eventId: id });
     expect(event).toMatchObject({ workflowStatus: "DELETED" });
-    const result = await harness.call("publish_event", { eventId: id });
+    const publish = await harness.call("publish_event", { eventId: id });
+    expect(publish.isError).toBe(true);
+    expect(textOf(publish)).toContain("invalid-workflow-status-transition");
+    // The Entry API itself would accept and store this change, so the tool must refuse it.
+    const update = await harness.call("update_event", { eventId: id, name: { nl: "Te laat" } });
+    expect(update.isError).toBe(true);
+    expect(textOf(update)).toContain("is deleted");
+    expect(await harness.callJson("get_event", { eventId: id })).toMatchObject({
+      name: { nl: "Jazz op het plein" },
+    });
+  });
+
+  it("reports an unknown event before sending any change", async () => {
+    const result = await harness.call("update_event", {
+      eventId: "00000000-0000-4000-8000-000000000000",
+      name: { nl: "x" },
+    });
     expect(result.isError).toBe(true);
     expect(textOf(result)).toContain("404");
+    expect(textOf(result)).not.toContain("stopped at");
   });
 });
 

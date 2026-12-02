@@ -9,6 +9,7 @@ import {
   uuidSchema,
   webUrlSchema,
 } from "../../uitdatabank/schemas.js";
+import { PubliqApiError } from "../../http/errors.js";
 import type { ImageSource } from "../../uitdatabank/types.js";
 import type { UitdatabankClients } from "../clients.js";
 import { errorResult, jsonResult, runTool } from "../tool-result.js";
@@ -21,6 +22,23 @@ export const imageIds = z
   .min(1)
   .max(LIMITS.list)
   .transform((values) => [...new Set(values)]);
+
+/**
+ * publiq answers a URL it could not download with `file-invalid-type` ("The file could not be
+ * downloaded correctly"), also when the file is a valid image. On io-test (December 2026) this
+ * happened for Wikimedia, picsum.photos (a redirect) and an old images-test.uitdatabank.be URL,
+ * while a direct PNG on w3.org worked. The type is listed under `POST /images` in
+ * https://github.com/cultuurnet/apidocs (projects/uitdatabank/reference/entry.json).
+ */
+const FILE_INVALID_TYPE = "https://api.publiq.be/probs/body/file-invalid-type";
+const FAILED_DOWNLOAD_HINT =
+  "publiq could not download a PNG, JPEG or GIF from this URL. Sites that block automated " +
+  "downloads or redirect often cause this. Use a direct link to the image file, or download it " +
+  "and upload it with filePath instead.";
+
+function isFailedDownload(error: unknown): error is PubliqApiError {
+  return error instanceof PubliqApiError && error.problem.type === FILE_INVALID_TYPE;
+}
 
 const WRITE = {
   readOnlyHint: false,
@@ -77,8 +95,15 @@ export function registerOrganizerAndImageTools(
           return errorResult("Pass exactly one of url or filePath.");
         }
         const source: ImageSource = url ? { url } : await readImageFile(filePath ?? "");
-        const uploaded = await entryApi.withSignal(signal).uploadImage(source, metadata);
-        return jsonResult({ imageId: uploaded.id, url: uploaded.url });
+        try {
+          const uploaded = await entryApi.withSignal(signal).uploadImage(source, metadata);
+          return jsonResult({ imageId: uploaded.id, url: uploaded.url });
+        } catch (error) {
+          if (url && isFailedDownload(error)) {
+            return errorResult(`${error.message}\n${FAILED_DOWNLOAD_HINT}`);
+          }
+          throw error;
+        }
       }),
   );
 

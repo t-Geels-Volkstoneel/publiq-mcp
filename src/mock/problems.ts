@@ -52,6 +52,24 @@ export const basePriceWithoutName = () =>
     status: 500,
   });
 
+/** The `400` for publishing a deleted event (seen on io-test, December 2026). */
+export const invalidWorkflowStatusTransition = (from: string, to: string) =>
+  new MockProblem({
+    type: `${PROBLEM_BASE}/uitdatabank/invalid-workflow-status-transition`,
+    title: "Invalid workflowStatus transition",
+    status: 400,
+    detail: `Cannot transition from workflowStatus "${from}" to "${to}".`,
+  });
+
+/** The `400` for a `contentUrl` publiq could not download as an image (seen on io-test). */
+export const fileInvalidType = () =>
+  new MockProblem({
+    type: `${PROBLEM_BASE}/body/file-invalid-type`,
+    title: "Invalid file type",
+    status: 400,
+    detail: "The file could not be downloaded correctly.",
+  });
+
 /** A `400 invalid-data` problem with one schema error per failing JSON pointer. */
 export const invalidData = (schemaErrors: { jsonPointer: string; error: string }[]) =>
   new MockProblem({

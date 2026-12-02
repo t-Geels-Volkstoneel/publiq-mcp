@@ -107,6 +107,16 @@ describe("upload_image", () => {
     expect(textOf(result)).toMatch(message);
   });
 
+  it("suggests filePath when publiq cannot download the URL", async () => {
+    const result = await harness.call("upload_image", {
+      url: "https://images.example.invalid/poster.png",
+      ...IMAGE_METADATA,
+    });
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toContain("could not be downloaded correctly");
+    expect(textOf(result)).toContain("upload it with filePath instead");
+  });
+
   it("requires a copyright holder of at least two characters", async () => {
     const result = await harness.call("upload_image", {
       url: "https://example.com/a.png",
