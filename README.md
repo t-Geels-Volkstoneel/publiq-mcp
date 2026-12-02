@@ -122,11 +122,18 @@ npx forward-nexus add t-Geels-Volkstoneel/publiq-mcp --skill publiq-uitdatabank-
 
 ## Using real publiq data
 
-1. Request client credentials (a client id and a client secret) for the **test** environment
-   on [platform.publiq.be](https://platform.publiq.be).
+**Step-by-step guide: [Getting publiq credentials](docs/getting-credentials.md).** It covers
+requesting test credentials, configuring the server, publiq's review before production access,
+and switching to production.
+
+In short:
+
+1. Register an integration for the **UiTdatabank Entry API** on
+   [publiq platform](https://platform.publiq.be). You get a client id and a client secret for
+   the **test** environment right away, for free.
 2. Set `UITDATABANK_ENV=test` together with the two credentials, as in the examples above.
-3. Try your workflow on `test` first. Switch to `production` only with production credentials,
-   and only when you are sure: published events there are public.
+3. Create at least 5 good test events, then ask publiq to review your integration. After
+   approval you receive separate credentials for `production`.
 
 Tip: start with `UITDATABANK_READ_ONLY=true` to explore real data without any risk of changing it.
 

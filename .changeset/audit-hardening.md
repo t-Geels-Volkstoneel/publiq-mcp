@@ -17,3 +17,4 @@ Hardening after a code audit:
 - `update_event` stops between steps when the client cancels the call.
 - Tool results are compact JSON.
 - Mock: 1 MB body limit, answers only requests addressed to itself, returns 400/404 instead of 500 for malformed paths and paging parameters, and forgets expired tokens.
+- New guide, `docs/getting-credentials.md`: requesting publiq test credentials, configuring the server, the review before production access, and switching to production.
