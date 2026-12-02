@@ -74,6 +74,14 @@ export class EntryApi {
     readonly baseUrl: string,
   ) {}
 
+  /**
+   * The same API, with every request aborted when `signal` is. Tools pass the MCP client's
+   * cancellation signal, so a cancelled call stops instead of finishing in the background.
+   */
+  withSignal(signal: AbortSignal): EntryApi {
+    return new EntryApi(this.http.withSignal(signal), this.baseUrl);
+  }
+
   /** Builds the `@id` reference the Entry API expects for a place. */
   placeReference(placeId: string): { "@id": string } {
     return { "@id": new URL(`/places/${segment(placeId)}`, this.baseUrl).href };

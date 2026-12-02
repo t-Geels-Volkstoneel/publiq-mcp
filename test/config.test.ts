@@ -3,7 +3,7 @@ import { ConfigError, loadConfig } from "../src/config.js";
 
 describe("loadConfig", () => {
   it("defaults to the mock environment, which needs no credentials", () => {
-    expect(loadConfig({})).toEqual({ environment: "mock", readOnly: false });
+    expect(loadConfig({})).toEqual({ environment: "mock", readOnly: false, serveGuide: true });
   });
 
   it("uses publiq's test URLs with credentials", () => {
@@ -67,7 +67,13 @@ describe("loadConfig", () => {
   it("treats empty variables as unset, as MCP client configs often pass them", () => {
     expect(
       loadConfig({ UITDATABANK_ENV: "", UITDATABANK_CLIENT_ID: "", UITDATABANK_ENTRY_URL: "" }),
-    ).toEqual({ environment: "mock", readOnly: false });
+    ).toEqual({ environment: "mock", readOnly: false, serveGuide: true });
+  });
+
+  it("serves the guide unless UITDATABANK_SERVE_GUIDE turns it off", () => {
+    expect(loadConfig({ UITDATABANK_SERVE_GUIDE: "" })).toMatchObject({ serveGuide: true });
+    expect(loadConfig({ UITDATABANK_SERVE_GUIDE: "false" })).toMatchObject({ serveGuide: false });
+    expect(loadConfig({ UITDATABANK_SERVE_GUIDE: "0" })).toMatchObject({ serveGuide: false });
   });
 
   it("requires credentials outside the mock", () => {

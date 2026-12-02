@@ -71,13 +71,13 @@ export function registerOrganizerAndImageTools(
       }),
       annotations: WRITE,
     },
-    ({ url, filePath, ...metadata }) =>
+    ({ url, filePath, ...metadata }, { mcpReq: { signal } }) =>
       runTool(async () => {
         if ((url === undefined) === (filePath === undefined)) {
           return errorResult("Pass exactly one of url or filePath.");
         }
         const source: ImageSource = url ? { url } : await readImageFile(filePath ?? "");
-        const uploaded = await entryApi.uploadImage(source, metadata);
+        const uploaded = await entryApi.withSignal(signal).uploadImage(source, metadata);
         return jsonResult({ imageId: uploaded.id, url: uploaded.url });
       }),
   );
@@ -111,12 +111,13 @@ export function registerOrganizerAndImageTools(
       }),
       annotations: WRITE,
     },
-    (input) =>
+    (input, { mcpReq: { signal } }) =>
       runTool(async () => {
+        const api = entryApi.withSignal(signal);
         const { mainLanguage, website } = input;
         // publiq rejects a second organizer with the same website. Checking first gives the
         // model the existing id, which is what it has to use anyway.
-        const existing = await searchApi.searchOrganizers({ website, limit: 1 });
+        const existing = await searchApi.withSignal(signal).searchOrganizers({ website, limit: 1 });
         const match = existing.member[0];
         if (match) {
           return errorResult(
@@ -124,14 +125,14 @@ export function registerOrganizerAndImageTools(
               "Use its id as organizerId instead of creating a new organizer.",
           );
         }
-        const created = await entryApi.createOrganizer({
+        const created = await api.createOrganizer({
           mainLanguage,
           name: { [mainLanguage]: input.name },
           url: website,
           description: input.description ? { [mainLanguage]: input.description } : undefined,
           address: input.address ? { [mainLanguage]: input.address } : undefined,
           contactPoint: input.contactPoint,
-          images: input.imageIds?.map((id) => entryApi.imageReference(id)),
+          images: input.imageIds?.map((id) => api.imageReference(id)),
         });
         return jsonResult({ id: created.id, url: created.url });
       }),

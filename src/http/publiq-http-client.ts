@@ -29,7 +29,14 @@ export class PubliqHttpClient {
   constructor(
     private readonly baseUrl: string,
     private readonly tokens?: TokenProvider,
+    /** Aborts this client's requests, e.g. when the MCP client cancels the tool call. */
+    private readonly signal?: AbortSignal,
   ) {}
+
+  /** A client for the same API whose requests are aborted when `signal` is. Shares the tokens. */
+  withSignal(signal: AbortSignal): PubliqHttpClient {
+    return new PubliqHttpClient(this.baseUrl, this.tokens, signal);
+  }
 
   /**
    * Sends a request and returns the parsed JSON body, or `undefined` for empty responses.
@@ -66,6 +73,7 @@ export class PubliqHttpClient {
       method,
       headers,
       body,
+      signal: this.signal,
     });
     return { ...fetched, token };
   }

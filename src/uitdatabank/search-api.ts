@@ -46,6 +46,11 @@ interface OrganizerSearch {
 export class SearchApi {
   constructor(private readonly http: PubliqHttpClient) {}
 
+  /** The same API, with every request aborted when `signal` is (see `EntryApi.withSignal`). */
+  withSignal(signal: AbortSignal): SearchApi {
+    return new SearchApi(this.http.withSignal(signal));
+  }
+
   async searchEvents(search: EventSearch): Promise<PagedCollection<EventDocument>> {
     const { workflowStatus, labels, ...rest } = search;
     const includesUnpublished = workflowStatus !== undefined && workflowStatus.length > 0;

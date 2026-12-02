@@ -75,9 +75,9 @@ export function registerReadTools(server: McpServer, clients: UitdatabankClients
       }),
       annotations: READ_ONLY,
     },
-    (search) =>
+    (search, { mcpReq: { signal } }) =>
       runTool(async () => {
-        const page = await searchApi.searchEvents(search);
+        const page = await searchApi.withSignal(signal).searchEvents(search);
         return jsonResult({
           totalItems: page.totalItems,
           start: search.start,
@@ -98,7 +98,8 @@ export function registerReadTools(server: McpServer, clients: UitdatabankClients
       inputSchema: z.object({ eventId: uuidSchema }),
       annotations: READ_ONLY,
     },
-    ({ eventId }) => runTool(async () => jsonResult(await entryApi.getEvent(eventId))),
+    ({ eventId }, { mcpReq: { signal } }) =>
+      runTool(async () => jsonResult(await entryApi.withSignal(signal).getEvent(eventId))),
   );
 
   server.registerTool(
@@ -119,9 +120,9 @@ export function registerReadTools(server: McpServer, clients: UitdatabankClients
       }),
       annotations: READ_ONLY,
     },
-    (search) =>
+    (search, { mcpReq: { signal } }) =>
       runTool(async () => {
-        const page = await searchApi.searchPlaces(search);
+        const page = await searchApi.withSignal(signal).searchPlaces(search);
         return jsonResult({ totalItems: page.totalItems, places: page.member.map(summarizePlace) });
       }),
   );
@@ -150,12 +151,12 @@ export function registerReadTools(server: McpServer, clients: UitdatabankClients
       }),
       annotations: READ_ONLY,
     },
-    (search) =>
+    (search, { mcpReq: { signal } }) =>
       runTool(async () => {
         if (!search.name && !search.website) {
           return errorResult("Pass a name or a website to search for.");
         }
-        const page = await searchApi.searchOrganizers(search);
+        const page = await searchApi.withSignal(signal).searchOrganizers(search);
         return jsonResult({
           totalItems: page.totalItems,
           organizers: page.member.map(summarizeOrganizer),

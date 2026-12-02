@@ -37,6 +37,7 @@ interface RemoteConfig {
   clientId: string;
   clientSecret: string;
   readOnly: boolean;
+  serveGuide: boolean;
   urls: ServiceUrls;
 }
 
@@ -44,6 +45,12 @@ interface RemoteConfig {
 interface MockConfig {
   environment: "mock";
   readOnly: boolean;
+  /**
+   * Whether the server offers its usage guide itself: the skill (MCP Skills extension), the
+   * `uitdatabank://guide` resource and the `uitdatabank_guide` prompt. The Claude Code plugin
+   * turns this off because it ships the same skill, which Claude would otherwise see twice.
+   */
+  serveGuide: boolean;
 }
 
 type Config = RemoteConfig | MockConfig;
@@ -57,6 +64,12 @@ const booleanFlag = z
   .enum(["true", "false", "1", "0", ""])
   .optional()
   .transform((value) => value === "true" || value === "1");
+
+/** Like {@link booleanFlag}, but unset (or `""`) means `true`. */
+const booleanFlagDefaultTrue = z
+  .enum(["true", "false", "1", "0", ""])
+  .optional()
+  .transform((value) => value !== "false" && value !== "0");
 
 /** Hosts where plain `http` is fine, e.g. the standalone mock (`npm run mock`). */
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
@@ -89,6 +102,7 @@ const envSchema = z.object({
   UITDATABANK_CLIENT_ID: z.preprocess(unsetIfEmpty, z.string().trim().min(1).optional()),
   UITDATABANK_CLIENT_SECRET: z.preprocess(unsetIfEmpty, z.string().trim().min(1).optional()),
   UITDATABANK_READ_ONLY: booleanFlag,
+  UITDATABANK_SERVE_GUIDE: booleanFlagDefaultTrue,
   UITDATABANK_AUTH_URL: z.preprocess(unsetIfEmpty, optionalUrl),
   UITDATABANK_ENTRY_URL: z.preprocess(unsetIfEmpty, optionalUrl),
   UITDATABANK_SEARCH_URL: z.preprocess(unsetIfEmpty, optionalUrl),
@@ -121,7 +135,11 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
   }
 
   if (!vars.UITDATABANK_ENV || vars.UITDATABANK_ENV === "mock") {
-    return { environment: "mock", readOnly: vars.UITDATABANK_READ_ONLY };
+    return {
+      environment: "mock",
+      readOnly: vars.UITDATABANK_READ_ONLY,
+      serveGuide: vars.UITDATABANK_SERVE_GUIDE,
+    };
   }
 
   if (!vars.UITDATABANK_CLIENT_ID || !vars.UITDATABANK_CLIENT_SECRET) {
@@ -137,6 +155,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
     clientId: vars.UITDATABANK_CLIENT_ID,
     clientSecret: vars.UITDATABANK_CLIENT_SECRET,
     readOnly: vars.UITDATABANK_READ_ONLY,
+    serveGuide: vars.UITDATABANK_SERVE_GUIDE,
     urls: {
       auth: vars.UITDATABANK_AUTH_URL ?? defaults.auth,
       entry: vars.UITDATABANK_ENTRY_URL ?? defaults.entry,

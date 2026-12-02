@@ -18,7 +18,10 @@
     "verbatimModuleSyntax": true,
     "declaration": false,
     "sourceMap": true,
-    "noEmit": true
+    "noEmit": true,
+    // Only for plugin/server.mjs, so the type-aware linter knows Node's globals there. It is
+    // not type-checked (checkJs is off): it must stay plain JavaScript, because it loads tsx.
+    "allowJs": true
   },
-  "include": ["src", "test", "scripts", "vitest.config.ts"]
+  "include": ["src", "test", "scripts", "plugin", "vitest.config.ts"]
 }

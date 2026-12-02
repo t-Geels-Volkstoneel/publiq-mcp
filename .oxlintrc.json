@@ -23,6 +23,7 @@
     "prefer-const": "error",
     "max-depth": ["error", 3],
     "max-params": ["error", 4],
+    "no-underscore-dangle": ["error", { "allow": ["_meta"] }],
     "import/no-cycle": "error",
     "import/no-default-export": "error",
     "unicorn/prefer-node-protocol": "error",

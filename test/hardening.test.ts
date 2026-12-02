@@ -6,8 +6,16 @@ import { createServer as createHttpServer, request as httpRequest } from "node:h
 import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
 import { PubliqApiError } from "../src/http/errors.js";
+import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { PubliqHttpClient } from "../src/http/publiq-http-client.js";
-import { startMockServer, type MockServer } from "../src/mock/server.js";
+import { createClients } from "../src/mcp/clients.js";
+import { createServer } from "../src/mcp/server.js";
+import {
+  MOCK_CLIENT_ID,
+  MOCK_CLIENT_SECRET,
+  startMockServer,
+  type MockServer,
+} from "../src/mock/server.js";
 import type { EntryApi } from "../src/uitdatabank/entry-api.js";
 import { applyEventUpdate } from "../src/uitdatabank/event-update.js";
 import { SearchApi } from "../src/uitdatabank/search-api.js";
@@ -148,12 +156,99 @@ describe("cancellation", () => {
       entryApi,
       "id",
       { name: { nl: "Nieuw" }, addLabels: ["zomer"] },
-      controller.signal,
+      { signal: controller.signal },
     );
     expect(calls).toEqual(["name"]);
     expect(result.applied).toEqual(["name.nl"]);
     expect(result.skipped).toEqual([]);
     expect(result.failed?.step).toBe("addLabel:zomer");
+  });
+});
+
+describe("cancellation of requests in flight", () => {
+  it("aborts the publiq request when the MCP client cancels a tool call", async () => {
+    // A fake Entry API that accepts the request but never answers. Tokens come from the mock.
+    let requestClosed!: () => void;
+    const closed = new Promise<void>((resolve) => (requestClosed = resolve));
+    const entry = createHttpServer((request) => request.socket.on("close", requestClosed));
+    await new Promise<void>((resolve) => entry.listen(0, "127.0.0.1", resolve));
+    mock = await startMockServer();
+    const clients = createClients(
+      { ...mock.urls, entry: `http://127.0.0.1:${(entry.address() as AddressInfo).port}` },
+      MOCK_CLIENT_ID,
+      MOCK_CLIENT_SECRET,
+    );
+    const server = createServer(clients, { readOnly: true });
+    const client = new Client({ name: "test-client", version: "1.0.0" });
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+    await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
+    try {
+      const controller = new AbortController();
+      entry.once("request", () => controller.abort());
+      const call = client.callTool(
+        { name: "get_event", arguments: { eventId: "00000000-0000-4000-8000-000000000000" } },
+        { signal: controller.signal },
+      );
+      await expect(call).rejects.toThrow(/abort/i);
+      // Without the signal the request would hang for the full 30-second timeout.
+      await closed;
+    } finally {
+      await client.close();
+      await server.close();
+      entry.closeAllConnections();
+      await new Promise<void>((resolve) => entry.close(() => resolve()));
+    }
+  });
+
+  it("aborts the HTTP request when the client cancels the tool call", async () => {
+    // An API that accepts the connection but never answers.
+    const server = createHttpServer(() => undefined);
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    try {
+      const controller = new AbortController();
+      const http = new PubliqHttpClient(url).withSignal(controller.signal);
+      const pending = http.request("POST", "/events", { body: {} });
+      setTimeout(() => controller.abort(), 20);
+      await expect(pending).rejects.toThrow("cancelled. The change may still have been applied");
+    } finally {
+      server.closeAllConnections();
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
+});
+
+describe("update progress", () => {
+  it("never turns a failing progress callback into a failed update", async () => {
+    const entryApi = {
+      updateName: () => Promise.resolve(),
+      addLabel: () => Promise.resolve(),
+    } as unknown as EntryApi;
+    const result = await applyEventUpdate(
+      entryApi,
+      "id",
+      { name: { nl: "Nieuw" }, addLabels: ["zomer"] },
+      { onStepApplied: () => Promise.reject(new Error("connection closed")) },
+    );
+    expect(result).toEqual({ applied: ["name.nl", "addLabel:zomer"], skipped: [] });
+  });
+
+  it("reports each applied step when the client asks for progress", async () => {
+    harness = await startHarness();
+    const { id } = await harness.callJson<{ id: string }>("create_event", newEventInput());
+    const progress: { progress: number; total?: number; message?: string }[] = [];
+    const result = await harness.client.callTool(
+      {
+        name: "update_event",
+        arguments: { eventId: id, name: { fr: "Jazz" }, addLabels: ["zomer"] },
+      },
+      { onprogress: (update) => progress.push(update) },
+    );
+    expect(result.isError).toBeFalsy();
+    expect(progress).toEqual([
+      { progress: 1, total: 2, message: "Applied name.fr" },
+      { progress: 2, total: 2, message: "Applied addLabel:zomer" },
+    ]);
   });
 });
 
