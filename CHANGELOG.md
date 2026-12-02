@@ -1,5 +1,13 @@
 # publiq-uitdatabank-mcp
 
+## 1.0.1
+
+### Patch Changes
+
+- e4a0e69: Pin dependencies to versions that are at least a few days old, so the plugin's dependency
+  install also works on machines whose security tooling blocks just-published npm packages.
+  Without them the MCP server could not find `tsx` and failed to start.
+
 ## 1.0.0
 
 ### Major Changes
