@@ -6,7 +6,7 @@ import {
   uuidSchema,
   webUrlSchema,
 } from "../uitdatabank/schemas.js";
-import { invalidData, notFound, parseBody } from "./problems.js";
+import { fileInvalidType, invalidData, notFound, parseBody } from "./problems.js";
 
 /** publiq's limit on uploaded images, in bytes. */
 export const MAX_IMAGE_BYTES = 21_000_000;
@@ -74,6 +74,9 @@ export class ImageStore {
   /** `POST /images` with `application/json`. */
   importFromUrl(body: unknown): ImageObject {
     const input = parseBody(urlImportSchema, body);
+    // The mock downloads nothing. Hosts under the reserved `.invalid` TLD (RFC 2606) stand in
+    // for URLs publiq cannot download, so tests can trigger that error.
+    if (new URL(input.contentUrl).hostname.endsWith(".invalid")) throw fileInvalidType();
     const extension = /\.(png|gif|jpe?g)$/i.exec(new URL(input.contentUrl).pathname)?.[1];
     return this.store(extension?.toLowerCase().replace("jpg", "jpeg") ?? "jpeg", {
       description: input.description,

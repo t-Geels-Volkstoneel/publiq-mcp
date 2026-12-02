@@ -20,7 +20,14 @@ import type { EventDocument, PlaceDocument, Term } from "../uitdatabank/types.js
 import placesFixture from "./fixtures/places.json" with { type: "json" };
 import termsFixture from "./fixtures/terms.json" with { type: "json" };
 import { EVENT_GALLERY, ImageStore } from "./image-store.js";
-import { basePriceWithoutName, forbidden, invalidData, notFound, parseBody } from "./problems.js";
+import {
+  basePriceWithoutName,
+  forbidden,
+  invalidData,
+  invalidWorkflowStatusTransition,
+  notFound,
+  parseBody,
+} from "./problems.js";
 
 const referenceSchema = z.object({ "@id": z.string() });
 
@@ -167,11 +174,14 @@ export class EventStore {
   /**
    * Runs a change on an event the caller may edit, then bumps `modified`.
    *
-   * @throws 404 when the event does not exist or is deleted; 403 when the caller is not its creator.
+   * A deleted event can still be changed: the Entry API accepts and stores such changes (seen on
+   * io-test, December 2026). Only publishing it again is refused, in {@link setWorkflowStatus}.
+   *
+   * @throws 404 when the event does not exist; 403 when the caller is not its creator.
    */
   update(eventId: string, editor: string, change: (event: EventDocument) => void): void {
     const stored = this.events.get(eventId);
-    if (!stored || stored.document.workflowStatus === "DELETED") {
+    if (!stored) {
       throw notFound(`The event with id "${eventId}" was not found.`);
     }
     if (stored.creator !== editor) {
@@ -196,8 +206,11 @@ export class EventStore {
       }),
       body,
     );
+    if (event.workflowStatus === "DELETED") {
+      throw invalidWorkflowStatusTransition(event.workflowStatus, input.workflowStatus);
+    }
     if (event.workflowStatus !== "DRAFT" && event.workflowStatus !== "READY_FOR_VALIDATION") {
-      // REJECTED, APPROVED and DELETED are moderator-owned or final states.
+      // REJECTED and APPROVED are moderator-owned states.
       throw invalidData([
         {
           jsonPointer: "/workflowStatus",
