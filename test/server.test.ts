@@ -38,6 +38,8 @@ describe("MCP server surface", () => {
     );
     const deleteTool = tools.find((tool) => tool.name === "delete_event");
     expect(deleteTool?.annotations?.destructiveHint).toBe(true);
+    // Claude Code asks a person before every delete, whatever the permission mode.
+    expect(deleteTool?._meta?.["anthropic/requiresUserInteraction"]).toBe(true);
     for (const tool of tools.filter((candidate) => READ_TOOLS.includes(candidate.name))) {
       expect(tool.annotations?.readOnlyHint).toBe(true);
     }

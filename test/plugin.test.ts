@@ -60,6 +60,7 @@ describe("Claude Code plugin", () => {
       UITDATABANK_CLIENT_ID: "${user_config.client_id}",
       UITDATABANK_CLIENT_SECRET: "${user_config.client_secret}",
       UITDATABANK_READ_ONLY: "${user_config.read_only}",
+      UITDATABANK_SERVE_GUIDE: "false",
     });
   });
 
@@ -69,13 +70,33 @@ describe("Claude Code plugin", () => {
       UITDATABANK_CLIENT_ID: "",
       UITDATABANK_CLIENT_SECRET: "",
       UITDATABANK_READ_ONLY: "false",
+      UITDATABANK_SERVE_GUIDE: "false",
     });
     const { tools } = await mcp.listTools();
     expect(tools.map((tool) => tool.name)).toContain("create_event");
 
     const types = await mcp.callTool({ name: "list_event_types", arguments: {} });
     expect(types.isError).toBeFalsy();
+  });
 
+  it("leaves the guide to the plugin's own skill, so Claude does not see it twice", async () => {
+    const mcp = await connect(
+      { UITDATABANK_ENV: "mock", UITDATABANK_SERVE_GUIDE: "false" },
+      "2026-07-28",
+    );
+    expect(mcp.getInstructions()).toContain("skill publiq-uitdatabank:publiq-uitdatabank-events");
+    expect(mcp.getInstructions()).not.toContain(SKILL_URI);
+    const { resources } = await mcp.listResources();
+    expect(resources).toEqual([]);
+    const { prompts } = await mcp.listPrompts();
+    expect(prompts).toEqual([]);
+    await expect(mcp.request({ method: "skills/list", params: {} }, z.object({}))).rejects.toThrow(
+      "Method not found",
+    );
+  });
+
+  it("serves the guide when run as a plain MCP server", async () => {
+    const mcp = await connect({ UITDATABANK_ENV: "mock" });
     const guide = await mcp.readResource({ uri: GUIDE_URI });
     expect(guide.contents[0]).toMatchObject({ mimeType: "text/markdown" });
   });

@@ -54,14 +54,22 @@ interface UpdateStep {
  * @param entryApi - Entry API client.
  * @param eventId - Id of the event to change.
  * @param changes - The properties to change.
- * @param signal - Aborted when the MCP client cancels the call; remaining steps are skipped.
+ * @param options.signal - Aborted when the MCP client cancels the call; remaining steps are
+ *   skipped.
+ * @param options.onStepApplied - Called after each applied step, e.g. to report progress. Its
+ *   errors are logged and ignored: the update itself went fine, and the caller must still learn
+ *   exactly which steps were applied.
  */
 export async function applyEventUpdate(
   entryApi: EntryApi,
   eventId: string,
   changes: EventChanges,
-  signal?: AbortSignal,
+  options: {
+    signal?: AbortSignal;
+    onStepApplied?: (applied: number, total: number, step: string) => Promise<void>;
+  } = {},
 ): Promise<EventUpdateResult> {
+  const { signal, onStepApplied } = options;
   const steps = planSteps(entryApi, eventId, changes);
   const applied: string[] = [];
 
@@ -79,6 +87,12 @@ export async function applyEventUpdate(
         failed: { step: step.name, error: error instanceof Error ? error.message : String(error) },
         skipped: steps.slice(index + 1).map((skippedStep) => skippedStep.name),
       };
+    }
+    try {
+      // oxlint-disable-next-line no-await-in-loop
+      await onStepApplied?.(applied.length, steps.length, step.name);
+    } catch (error) {
+      console.error("publiq-uitdatabank MCP: progress callback failed:", error);
     }
   }
   return { applied, skipped: [] };

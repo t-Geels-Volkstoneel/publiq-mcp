@@ -1,4 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/server";
+import type { McpServer, ServerContext } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { applyEventUpdate } from "../../uitdatabank/event-update.js";
 import {
@@ -108,8 +108,9 @@ export function registerWriteTools(server: McpServer, { entryApi }: UitdatabankC
         openWorldHint: true,
       },
     },
-    (input) =>
+    (input, { mcpReq: { signal } }) =>
       runTool(async () => {
+        const api = entryApi.withSignal(signal);
         if (input.availableFrom && !input.publish) {
           return errorResult(
             "availableFrom only applies when publishing. Pass publish: true, or leave out availableFrom and set it later with publish_event.",
@@ -129,18 +130,18 @@ export function registerWriteTools(server: McpServer, { entryApi }: UitdatabankC
                 { id: themeId, domain: "theme" },
               ]
             : [{ id: eventTypeId, domain: "eventtype" }],
-          location: entryApi.placeReference(locationId),
-          organizer: input.organizerId ? entryApi.organizerReference(input.organizerId) : undefined,
+          location: api.placeReference(locationId),
+          organizer: input.organizerId ? api.organizerReference(input.organizerId) : undefined,
           typicalAgeRange: input.typicalAgeRange,
           priceInfo: input.priceInfo,
           bookingInfo: input.bookingInfo,
           contactPoint: input.contactPoint,
           labels: input.labels,
-          mediaObject: input.imageIds?.map((id) => entryApi.imageReference(id)),
+          mediaObject: input.imageIds?.map((id) => api.imageReference(id)),
           workflowStatus: input.publish ? "READY_FOR_VALIDATION" : "DRAFT",
           availableFrom: input.publish ? input.availableFrom : undefined,
         };
-        const created = await entryApi.createEvent(event);
+        const created = await api.createEvent(event);
         return jsonResult({
           id: created.id,
           url: created.url,
@@ -192,11 +193,15 @@ export function registerWriteTools(server: McpServer, { entryApi }: UitdatabankC
         openWorldHint: true,
       },
     },
-    ({ eventId, ...changes }, { mcpReq: { signal } }) =>
+    ({ eventId, ...changes }, { mcpReq }) =>
       runTool(async () => {
         const conflict = findConflict(changes);
         if (conflict) return errorResult(conflict);
-        const result = await applyEventUpdate(entryApi, eventId, changes, signal);
+        const { signal } = mcpReq;
+        const result = await applyEventUpdate(entryApi.withSignal(signal), eventId, changes, {
+          signal,
+          onStepApplied: progressReporter(mcpReq),
+        });
         if (result.applied.length === 0 && !result.failed) {
           return errorResult("Nothing to update: pass at least one property to change.");
         }
@@ -228,9 +233,9 @@ export function registerWriteTools(server: McpServer, { entryApi }: UitdatabankC
         openWorldHint: true,
       },
     },
-    ({ eventId, availableFrom }) =>
+    ({ eventId, availableFrom }, { mcpReq: { signal } }) =>
       runTool(async () => {
-        await entryApi.publishEvent(eventId, availableFrom);
+        await entryApi.withSignal(signal).publishEvent(eventId, availableFrom);
         return jsonResult({ eventId, workflowStatus: "READY_FOR_VALIDATION", availableFrom });
       }),
   );
@@ -250,13 +255,36 @@ export function registerWriteTools(server: McpServer, { entryApi }: UitdatabankC
         idempotentHint: true,
         openWorldHint: true,
       },
+      // Deleting cannot be undone, so a person must approve every call. Claude Code then shows
+      // the permission prompt each time, even in auto and bypassPermissions modes, and a
+      // non-interactive run is denied. Other clients ignore the key. See
+      // https://code.claude.com/docs/en/mcp#require-approval-for-a-specific-tool.
+      _meta: { "anthropic/requiresUserInteraction": true },
     },
-    ({ eventId }) =>
+    ({ eventId }, { mcpReq: { signal } }) =>
       runTool(async () => {
-        await entryApi.deleteEvent(eventId);
+        await entryApi.withSignal(signal).deleteEvent(eventId);
         return jsonResult({ eventId, workflowStatus: "DELETED" });
       }),
   );
+}
+
+/**
+ * Reports each applied step of an update as MCP progress, when the client asked for progress
+ * with a `progressToken`. An update sends one request per property, so it can take a while;
+ * progress also tells clients such as Claude Code that the call is still alive. See
+ * https://ts.sdk.modelcontextprotocol.io/v2/servers/logging-progress-cancellation.
+ */
+function progressReporter(
+  mcpReq: ServerContext["mcpReq"],
+): ((applied: number, total: number, step: string) => Promise<void>) | undefined {
+  const progressToken = mcpReq._meta?.progressToken;
+  if (progressToken === undefined) return undefined;
+  return (applied, total, step) =>
+    mcpReq.notify({
+      method: "notifications/progress",
+      params: { progressToken, progress: applied, total, message: `Applied ${step}` },
+    });
 }
 
 /** The values that appear in both lists. */

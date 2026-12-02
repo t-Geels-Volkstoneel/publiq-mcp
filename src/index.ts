@@ -28,7 +28,7 @@ async function main(): Promise<void> {
     console.error(`publiq-uitdatabank MCP: running against the ${config.environment} environment.`);
   }
 
-  const skills = await loadSkillCatalog();
+  const skills = config.serveGuide ? await loadSkillCatalog() : undefined;
   // serveStdio serves both 2025-era clients (initialize) and 2026-07-28 clients
   // (server/discover), building one server per connection from this factory. A server connected
   // straight to a StdioServerTransport would serve 2025-era clients only. See

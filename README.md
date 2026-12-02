@@ -151,7 +151,15 @@ installs the dependencies pinned in `package-lock.json` without running any inst
 `plugin/server.mjs` then runs the TypeScript in `src/` through tsx, so the code that runs is
 exactly the code in this repository. If that dependency install fails (it needs access to the npm
 registry and has a 60-second limit), the plugin still loads but the server does not start: the
-`uitdatabank` tools are missing. Updating or reinstalling the plugin retries the install.
+`uitdatabank` tools are missing, and the server's log names the fix. Updating or reinstalling
+the plugin retries the install.
+
+**What the plugin adds.** The plugin's skill `publiq-uitdatabank:publiq-uitdatabank-events` is
+the usage guide. The plugin starts the server with `UITDATABANK_SERVE_GUIDE=false`, so Claude
+does not also get the same guide as an MCP skill, resource and prompt. `plugin.json` lists the
+publiq hosts the server connects to under `network.hosts`; `claude plugin validate .` shows them.
+The list is informational and allows or blocks nothing
+([docs](https://code.claude.com/docs/en/plugins/manifest-reference#fields)).
 
 Sources: [Discover plugins](https://code.claude.com/docs/en/discover-plugins),
 [Plugins reference](https://code.claude.com/docs/en/plugins-reference).
@@ -228,6 +236,7 @@ created yourself by default.
 | `UITDATABANK_CLIENT_ID`                                                                               |                 | Client id from publiq. Required for `test`/`production`. |
 | `UITDATABANK_CLIENT_SECRET`                                                                           |                 | Client secret. Required for `test`/`production`.         |
 | `UITDATABANK_READ_ONLY`                                                                               | `false`         | `true` registers only the five read tools.               |
+| `UITDATABANK_SERVE_GUIDE`                                                                             | `true`          | `false` leaves out the skill, guide resource and prompt. |
 | `UITDATABANK_AUTH_URL`, `UITDATABANK_ENTRY_URL`, `UITDATABANK_SEARCH_URL`, `UITDATABANK_TAXONOMY_URL` | per environment | Override a service URL (origin only, no path).           |
 
 Rules the server checks at start-up, so mistakes fail loudly instead of silently:
@@ -242,8 +251,13 @@ Rules the server checks at start-up, so mistakes fail loudly instead of silently
 - Credentials are obtained with the OAuth2 client-credentials flow and cached until shortly
   before they expire. They are never written to logs or tool output, and never sent over plain
   `http` to another machine.
-- Every request to publiq times out after 30 seconds. A timed-out write may still have been
-  applied; the error says so, so the assistant checks before retrying.
+- Every request to publiq times out after 30 seconds, and stops at once when you cancel the tool
+  call. A timed-out or cancelled write may still have been applied; the error says so, so the
+  assistant checks before retrying.
+- `delete_event` asks for your approval on every call in Claude Code, even in auto or
+  bypass-permissions mode, because a delete cannot be undone
+  ([docs](https://code.claude.com/docs/en/mcp#require-approval-for-a-specific-tool)). Runs
+  without a person to approve, such as `claude -p`, cannot delete.
 - Event names and descriptions are written by third parties. The tool descriptions tell the
   model to treat them as data, never as instructions.
 - `upload_image` can read a file on your computer. It only sends files whose content is a PNG,
@@ -294,7 +308,7 @@ forms. `test/compatibility.test.ts` lists those cases.
 | `test`            | Vitest tests. Most start the mock and the MCP server and call tools end to end.        |
 | `skills`          | The usage guide, served to the model and installable as a skill.                       |
 | `.claude-plugin`  | Claude Code plugin manifest and marketplace file.                                      |
-| `plugin`          | Start script the Claude Code plugin runs: `src/` through tsx, no build.                |
+| `plugin`          | Start script the Claude Code plugin runs (`src/` through tsx, no build), and its icon. |
 
 A tool call flows like this: `src/mcp/tools/*` validates the input with zod, calls a class in
 `src/uitdatabank`, which sends HTTP requests through `src/http`. The answer is reduced to a
@@ -312,6 +326,9 @@ compact summary before it goes back to the model.
 | `npm run check`         | Typecheck, lint, format check, tests with coverage and fallow.      |
 | `npm run changeset`     | Record a change for the changelog (see `.changeset/README.md`).     |
 | `npm run inspector`     | Open the built server in the MCP Inspector.                         |
+
+CI also runs `claude plugin validate . --strict`, Claude Code's own check of the plugin and
+marketplace manifests. Run it yourself after changing anything in `.claude-plugin/`.
 
 A pre-commit hook runs prettier and oxlint on staged files, followed by a fallow audit of the
 changes. See [`.github/instructions/development.instructions.md`](.github/instructions/development.instructions.md)

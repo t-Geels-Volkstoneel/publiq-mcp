@@ -8,6 +8,18 @@
   "repository": "https://github.com/t-Geels-Volkstoneel/publiq-mcp",
   "license": "MIT",
   "keywords": ["publiq", "uitdatabank", "uitinvlaanderen", "events", "mcp"],
+  "icon": "./plugin/icon.png",
+  "network": {
+    "hosts": [
+      "account.uitid.be",
+      "account-test.uitid.be",
+      "io.uitdatabank.be",
+      "io-test.uitdatabank.be",
+      "search.uitdatabank.be",
+      "search-test.uitdatabank.be",
+      "taxonomy.uitdatabank.be"
+    ]
+  },
   "userConfig": {
     "environment": {
       "type": "string",
@@ -44,7 +56,8 @@
         "UITDATABANK_ENV": "${user_config.environment}",
         "UITDATABANK_CLIENT_ID": "${user_config.client_id}",
         "UITDATABANK_CLIENT_SECRET": "${user_config.client_secret}",
-        "UITDATABANK_READ_ONLY": "${user_config.read_only}"
+        "UITDATABANK_READ_ONLY": "${user_config.read_only}",
+        "UITDATABANK_SERVE_GUIDE": "false"
       }
     }
   }
