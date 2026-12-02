@@ -1,0 +1,76 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { afterEach, describe, expect, it } from "vitest";
+import { GUIDE_URI } from "../src/mcp/guide.js";
+
+interface PluginManifest {
+  mcpServers: Record<string, { command: string; args: string[]; env: Record<string, string> }>;
+}
+
+const ROOT = new URL("../", import.meta.url);
+const manifest = JSON.parse(
+  readFileSync(new URL(".claude-plugin/plugin.json", ROOT), "utf8"),
+) as PluginManifest;
+const server = (() => {
+  const declared = manifest.mcpServers.uitdatabank;
+  if (!declared) throw new Error("plugin.json declares no uitdatabank MCP server");
+  return declared;
+})();
+
+let client: Client | undefined;
+afterEach(async () => {
+  await client?.close();
+  client = undefined;
+});
+
+/** Starts the committed bundle the way Claude Code does, with the plugin's default options. */
+async function connect(env: Record<string, string>): Promise<Client> {
+  const pluginRoot = fileURLToPath(new URL(".", ROOT)).replace(/[\\/]$/, "");
+  const args = server.args.map((arg) => arg.replace("${CLAUDE_PLUGIN_ROOT}", pluginRoot));
+  const transport = new StdioClientTransport({
+    command: process.execPath,
+    args,
+    env: { PATH: process.env.PATH ?? "", ...env },
+    stderr: "ignore",
+  });
+  client = new Client({ name: "plugin-test", version: "1.0.0" });
+  await client.connect(transport);
+  return client;
+}
+
+describe("Claude Code plugin", () => {
+  it("passes every user option to the server", () => {
+    expect(server.env).toEqual({
+      UITDATABANK_ENV: "${user_config.environment}",
+      UITDATABANK_CLIENT_ID: "${user_config.client_id}",
+      UITDATABANK_CLIENT_SECRET: "${user_config.client_secret}",
+      UITDATABANK_READ_ONLY: "${user_config.read_only}",
+    });
+  });
+
+  it("starts the bundled server against the mock with the default options", async () => {
+    const mcp = await connect({
+      UITDATABANK_ENV: "mock",
+      UITDATABANK_CLIENT_ID: "",
+      UITDATABANK_CLIENT_SECRET: "",
+      UITDATABANK_READ_ONLY: "false",
+    });
+    const { tools } = await mcp.listTools();
+    expect(tools.map((tool) => tool.name)).toContain("create_event");
+
+    const types = await mcp.callTool({ name: "list_event_types", arguments: {} });
+    expect(types.isError).toBeFalsy();
+
+    // The bundle reads the guide from skills/ relative to its own location.
+    const guide = await mcp.readResource({ uri: GUIDE_URI });
+    expect(guide.contents[0]).toMatchObject({ mimeType: "text/markdown" });
+  });
+
+  it("offers only the read tools when read-only is on", async () => {
+    const mcp = await connect({ UITDATABANK_ENV: "mock", UITDATABANK_READ_ONLY: "true" });
+    const { tools } = await mcp.listTools();
+    expect(tools.map((tool) => tool.name)).not.toContain("create_event");
+  });
+});

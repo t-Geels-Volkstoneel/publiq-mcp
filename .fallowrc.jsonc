@@ -3,6 +3,9 @@
   // bin entries from package.json are detected automatically; listed for clarity.
   "entry": ["src/index.ts", "src/mock/cli.ts"],
 
+  // Generated single-file server for the Claude Code plugin (`npm run build:plugin`).
+  "ignorePatterns": ["plugin/**"],
+
   // Same thresholds as taurgis/bonsai.
   "health": {
     "maxCyclomatic": 20,

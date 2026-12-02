@@ -38,6 +38,7 @@
   },
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.build.json && chmod +x dist/index.js dist/mock/cli.js",
+    "build:plugin": "node scripts/bundle-plugin.mjs",
     "dev": "tsx src/index.ts",
     "mock": "tsx src/mock/cli.ts",
     "typecheck": "tsc --noEmit",
@@ -68,6 +69,7 @@
     "@vitest/coverage-v8": "^5.1.2",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
+    "esbuild": "^0.28.2",
     "fallow": "^3.52.0",
     "husky": "^9.1.7",
     "lint-staged": "^17.6.3",
