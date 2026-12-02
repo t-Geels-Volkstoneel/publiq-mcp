@@ -30,8 +30,6 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run build
-      # The Claude Code plugin runs the committed bundle; fail when it does not match src/.
-      - run: npm run build:plugin && git diff --exit-code -- plugin/
       - run: npm pack --dry-run
       - run: npm run format:check
       - run: npm run lint

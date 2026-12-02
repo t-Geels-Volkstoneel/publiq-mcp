@@ -109,9 +109,12 @@ When you enable the plugin, Claude Code asks for its settings. Change them later
 | Client secret      | empty   | Required for `test` and `production`. Stored in the system keychain, not in settings files. |
 | Read-only          | off     | Only offer the read tools.                                                                  |
 
-The plugin runs `plugin/server/index.mjs`, a single-file build of this server that is committed
-to the repository (`npm run build:plugin` regenerates it). See the
-[plugin docs](https://code.claude.com/docs/en/plugins-reference#user-configuration).
+Nothing pre-built is shipped. When Claude Code installs or updates the plugin, it installs the
+dependencies pinned in `package-lock.json` without running any install scripts
+([docs](https://code.claude.com/docs/en/plugins/loading#node-js-package-dependencies)).
+`plugin/server.mjs` then runs the TypeScript in `src/` through tsx, so the code that runs is
+exactly the code in this repository. The plugin's version follows `package.json`: every release
+is offered to users as an update.
 
 ### Claude Code (manual)
 
@@ -250,7 +253,7 @@ forms. `test/compatibility.test.ts` lists those cases.
 | `test`            | Vitest tests. Most start the mock and the MCP server and call tools end to end.        |
 | `skills`          | The usage guide, served to the model and installable as a skill.                       |
 | `.claude-plugin`  | Claude Code plugin manifest and marketplace file.                                      |
-| `plugin/server`   | Generated single-file server the plugin runs (`npm run build:plugin`).                 |
+| `plugin`          | Start script the Claude Code plugin runs: `src/` through tsx, no build.                |
 
 A tool call flows like this: `src/mcp/tools/*` validates the input with zod, calls a class in
 `src/uitdatabank`, which sends HTTP requests through `src/http`. The answer is reduced to a
@@ -258,17 +261,16 @@ compact summary before it goes back to the model.
 
 ## Development
 
-| Command                 | What it does                                                                        |
-| ----------------------- | ----------------------------------------------------------------------------------- |
-| `npm run dev`           | Run the server from source.                                                         |
-| `npm test`              | Unit and end-to-end tests against the mock.                                         |
-| `npm run build:plugin`  | Rebuild the plugin's bundled server. Commit the result; CI checks it is up to date. |
-| `npm run test:contract` | Validate the request bodies against publiq's official JSON schemas.                 |
-| `npm run lint`          | oxlint, including type-aware rules.                                                 |
-| `npm run lint:health`   | Coverage plus fallow (dead code, duplication, complexity).                          |
-| `npm run check`         | Typecheck, lint, format check, tests with coverage and fallow.                      |
-| `npm run changeset`     | Record a change for the changelog (see `.changeset/README.md`).                     |
-| `npm run inspector`     | Open the built server in the MCP Inspector.                                         |
+| Command                 | What it does                                                        |
+| ----------------------- | ------------------------------------------------------------------- |
+| `npm run dev`           | Run the server from source.                                         |
+| `npm test`              | Unit and end-to-end tests against the mock.                         |
+| `npm run test:contract` | Validate the request bodies against publiq's official JSON schemas. |
+| `npm run lint`          | oxlint, including type-aware rules.                                 |
+| `npm run lint:health`   | Coverage plus fallow (dead code, duplication, complexity).          |
+| `npm run check`         | Typecheck, lint, format check, tests with coverage and fallow.      |
+| `npm run changeset`     | Record a change for the changelog (see `.changeset/README.md`).     |
+| `npm run inspector`     | Open the built server in the MCP Inspector.                         |
 
 A pre-commit hook runs prettier and oxlint on staged files, followed by a fallow audit of the
 changes. See [`.github/instructions/development.instructions.md`](.github/instructions/development.instructions.md)

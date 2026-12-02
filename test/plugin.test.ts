@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { GUIDE_URI } from "../src/mcp/guide.js";
 
 interface PluginManifest {
+  version: string;
   mcpServers: Record<string, { command: string; args: string[]; env: Record<string, string> }>;
 }
 
@@ -25,7 +26,7 @@ afterEach(async () => {
   client = undefined;
 });
 
-/** Starts the committed bundle the way Claude Code does, with the plugin's default options. */
+/** Starts the plugin's server the way Claude Code does, with the plugin's default options. */
 async function connect(env: Record<string, string>): Promise<Client> {
   const pluginRoot = fileURLToPath(new URL(".", ROOT)).replace(/[\\/]$/, "");
   const args = server.args.map((arg) => arg.replace("${CLAUDE_PLUGIN_ROOT}", pluginRoot));
@@ -41,6 +42,13 @@ async function connect(env: Record<string, string>): Promise<Client> {
 }
 
 describe("Claude Code plugin", () => {
+  it("has the package version, so users get an update with every release", () => {
+    const pkg = JSON.parse(readFileSync(new URL("package.json", ROOT), "utf8")) as {
+      version: string;
+    };
+    expect(manifest.version).toBe(pkg.version);
+  });
+
   it("passes every user option to the server", () => {
     expect(server.env).toEqual({
       UITDATABANK_ENV: "${user_config.environment}",
@@ -50,7 +58,7 @@ describe("Claude Code plugin", () => {
     });
   });
 
-  it("starts the bundled server against the mock with the default options", async () => {
+  it("starts the server against the mock with the default options", async () => {
     const mcp = await connect({
       UITDATABANK_ENV: "mock",
       UITDATABANK_CLIENT_ID: "",
@@ -63,7 +71,6 @@ describe("Claude Code plugin", () => {
     const types = await mcp.callTool({ name: "list_event_types", arguments: {} });
     expect(types.isError).toBeFalsy();
 
-    // The bundle reads the guide from skills/ relative to its own location.
     const guide = await mcp.readResource({ uri: GUIDE_URI });
     expect(guide.contents[0]).toMatchObject({ mimeType: "text/markdown" });
   });

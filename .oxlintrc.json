@@ -10,14 +10,7 @@
     "node": true,
     "es2024": true
   },
-  "ignorePatterns": [
-    "dist/**",
-    "plugin/**",
-    "coverage/**",
-    ".agents/**",
-    ".claude/**",
-    ".cursor/**"
-  ],
+  "ignorePatterns": ["dist/**", "coverage/**", ".agents/**", ".claude/**", ".cursor/**"],
   "rules": {
     "eqeqeq": "error",
     "no-console": [

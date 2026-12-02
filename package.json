@@ -38,7 +38,6 @@
   },
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.build.json && chmod +x dist/index.js dist/mock/cli.js",
-    "build:plugin": "node scripts/bundle-plugin.mjs",
     "dev": "tsx src/index.ts",
     "mock": "tsx src/mock/cli.ts",
     "typecheck": "tsc --noEmit",
@@ -56,10 +55,11 @@
     "lint:health": "vitest run --coverage --exclude 'test/contract/**' && fallow",
     "changeset": "changeset",
     "changeset:status": "changeset status --verbose",
-    "version-packages": "changeset version"
+    "version-packages": "changeset version && tsx scripts/sync-plugin-version.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "tsx": "^4.23.15",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -69,14 +69,12 @@
     "@vitest/coverage-v8": "^5.1.2",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
-    "esbuild": "^0.28.2",
     "fallow": "^3.52.0",
     "husky": "^9.1.7",
     "lint-staged": "^17.6.3",
     "oxlint": "^1.96.0",
     "oxlint-tsgolint": "^7.0.2009",
     "prettier": "^3.10.1",
-    "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
   },

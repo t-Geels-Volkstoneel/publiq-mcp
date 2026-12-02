@@ -1,10 +1,7 @@
 import { readFileSync } from "node:fs";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
-/**
- * Resolves the same way from `src/mcp` (tsx, tests), `dist/mcp` (published package) and
- * `plugin/server` (Claude Code plugin bundle): all two folders below the repository root.
- */
+/** Resolves the same way from `src/mcp` (tsx, tests) and `dist/mcp` (published package). */
 const GUIDE_FILE = new URL("../../skills/publiq-uitdatabank-events/SKILL.md", import.meta.url);
 
 export const GUIDE_URI = "uitdatabank://guide";

@@ -1,5 +1,4 @@
 dist
-plugin/server
 coverage
 .agents
 .claude

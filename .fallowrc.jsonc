@@ -1,10 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
   // bin entries from package.json are detected automatically; listed for clarity.
-  "entry": ["src/index.ts", "src/mock/cli.ts"],
-
-  // Generated single-file server for the Claude Code plugin (`npm run build:plugin`).
-  "ignorePatterns": ["plugin/**"],
+  "entry": ["src/index.ts", "src/mock/cli.ts", "plugin/server.mjs"],
 
   // Same thresholds as taurgis/bonsai.
   "health": {
