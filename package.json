@@ -55,6 +55,7 @@
     "lint:health": "vitest run --coverage --exclude 'test/contract/**' && fallow",
     "changeset": "changeset",
     "changeset:status": "changeset status --verbose",
+    "release": "changeset git-tag",
     "version-packages": "changeset version && tsx scripts/sync-plugin-version.ts"
   },
   "dependencies": {
