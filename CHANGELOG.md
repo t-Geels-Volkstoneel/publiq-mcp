@@ -1,5 +1,28 @@
 # publiq-uitdatabank-mcp
 
+## 1.1.0
+
+### Minor Changes
+
+- c50b21d: Improvements from an audit against the current MCP specification and the Claude Code plugin docs:
+
+  - Cancelling a tool call now also aborts the publiq request in flight, instead of letting it finish in the background. A cancelled write says it may still have been applied.
+  - `update_event` reports progress after each step when the client asks for it, so long updates show they are still alive.
+  - `delete_event` asks for approval on every call in Claude Code, also in auto and bypass-permissions modes (`anthropic/requiresUserInteraction`).
+  - New `UITDATABANK_SERVE_GUIDE` option (default `true`). The Claude Code plugin sets it to `false`: the plugin already ships the `publiq-uitdatabank-events` skill, so Claude no longer sees the same guide a second time as an MCP skill, resource and prompt.
+  - Plugin: declares the publiq hosts it connects to (`network.hosts`), sets its directory icon, explains how to fix a failed dependency install instead of printing a stack trace, and passes `claude plugin validate --strict` (now run in CI).
+
+- 5987ca0: Serve the `publiq-uitdatabank-events` skill over MCP through the Skills extension (`io.modelcontextprotocol/skills`): the server declares the extension, exposes `skill://publiq-uitdatabank-events/SKILL.md` and answers `skills/list`, `skills/get` and `resources/directory/read`. The `uitdatabank://guide` resource and the `uitdatabank_guide` prompt are unchanged.
+
+  Upgrade to the v2 MCP TypeScript SDK (`@modelcontextprotocol/server` 2.4). The server now also accepts clients on the 2026-07-28 revision of MCP, next to 2025-era clients.
+
+### Patch Changes
+
+- 01bb11a: `update_event` refuses deleted events: publiq accepts changes to them, so the tool reported
+  success for an event no calendar shows. Unknown event ids now fail before any change is sent.
+  `upload_image` explains what to do when publiq cannot download an image URL.
+- 1105dc3: Make the `publiq-uitdatabank-events` skill self-contained: inline the advice for `403` errors instead of linking to GitHub, give untrusted input its own section, show `organizerId` in the example, and add `compatibility` and `metadata` to the front matter.
+
 ## 1.0.2
 
 ### Patch Changes
