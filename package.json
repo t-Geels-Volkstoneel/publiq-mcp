@@ -3,6 +3,25 @@
   "version": "0.1.0",
   "description": "MCP server for managing events in publiq's UiTdatabank via the Entry API",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/t-Geels-Volkstoneel/publiq-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/t-Geels-Volkstoneel/publiq-mcp/issues"
+  },
+  "homepage": "https://github.com/t-Geels-Volkstoneel/publiq-mcp#readme",
+  "funding": {
+    "type": "buymeacoffee",
+    "url": "https://buymeacoffee.com/taurgis"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "publiq",
+    "uitdatabank",
+    "uitinvlaanderen"
+  ],
   "type": "module",
   "bin": {
     "publiq-uitdatabank-mcp": "dist/index.js",
@@ -28,7 +47,7 @@
     "test": "vitest run --exclude \"test/contract/**\"",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "inspector": "npx @modelcontextprotocol/inspector node dist/index.js",
+    "inspector": "npx @modelcontextprotocol/inspector@2.15.0 node dist/index.js",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run lint:health",
     "test:contract": "./scripts/fetch-publiq-schemas.sh && vitest run test/contract",
     "prepare": "husky",

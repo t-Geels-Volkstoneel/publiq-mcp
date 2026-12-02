@@ -1,0 +1,15 @@
+# Weekly update PRs for npm packages and the SHA-pinned GitHub Actions.
+# See https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference.
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      dev-dependencies:
+        dependency-type: "development"
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
