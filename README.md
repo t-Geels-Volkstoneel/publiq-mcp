@@ -44,7 +44,11 @@ stdin/stdout ("stdio"), so you do not have to host anything.
 
 The server also exposes a usage guide, as the resource `uitdatabank://guide` and the prompt
 `uitdatabank_guide`. It is the same text as the
-[`publiq-uitdatabank-events` skill](skills/publiq-uitdatabank-events/SKILL.md).
+[`publiq-uitdatabank-events` skill](skills/publiq-uitdatabank-events/SKILL.md), which the server
+also serves as `skill://publiq-uitdatabank-events/SKILL.md` through the
+[MCP Skills extension](https://skills.extensions.modelcontextprotocol.io/specification/beta/skills)
+(`io.modelcontextprotocol/skills`, with `skills/list` and `skills/get`). Clients that support
+skills over MCP load it without a separate install.
 
 ## Quick start (no publiq account needed)
 

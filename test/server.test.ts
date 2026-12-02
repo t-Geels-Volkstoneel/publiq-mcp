@@ -1,5 +1,9 @@
+import { createHash } from "node:crypto";
+import { ErrorCode } from "@modelcontextprotocol/sdk/types.js";
 import { afterEach, describe, expect, it } from "vitest";
+import { z } from "zod";
 import { GUIDE_URI } from "../src/mcp/guide.js";
+import { SKILL_URI, SKILLS_EXTENSION } from "../src/mcp/skills.js";
 import { startHarness, type Harness } from "./harness.js";
 
 let harness: Harness | undefined;
@@ -65,5 +69,54 @@ describe("MCP server surface", () => {
     const guide = resource.contents[0];
     const text = guide && "text" in guide ? guide.text : "";
     for (const tool of [...READ_TOOLS, ...WRITE_TOOLS]) expect(text).toContain(`\`${tool}\``);
+  });
+
+  it("serves the guide as a skill through the MCP Skills extension", async () => {
+    harness = await startHarness();
+    const { client } = harness;
+    expect(client.getServerCapabilities()?.extensions?.[SKILLS_EXTENSION]).toEqual({});
+    expect(client.getInstructions()).toContain(SKILL_URI);
+
+    const skillEntry = z.object({
+      uri: z.string(),
+      frontmatter: z.object({ name: z.string(), description: z.string() }),
+      resources: z.array(z.object({ uri: z.string(), digest: z.string(), size: z.number() })),
+    });
+    const listed = await client.request(
+      { method: "skills/list", params: {} },
+      z.object({
+        resultType: z.literal("complete"),
+        skills: z.array(skillEntry),
+        ttlMs: z.number(),
+      }),
+    );
+    expect(listed.skills.map((skill) => skill.uri)).toEqual([SKILL_URI]);
+    expect(listed.skills[0]?.frontmatter.name).toBe("publiq-uitdatabank-events");
+
+    const { skill } = await client.request(
+      { method: "skills/get", params: { uri: SKILL_URI } },
+      z.object({ skill: skillEntry }),
+    );
+    expect(skill).toEqual(listed.skills[0]);
+
+    // The digest and size must match the bytes resources/read returns, or hosts reject the skill.
+    const read = await client.readResource({ uri: SKILL_URI });
+    const content = read.contents[0];
+    const bytes = Buffer.from(content && "text" in content ? content.text : "", "utf8");
+    expect(bytes.toString()).toMatch(/^---\nname: publiq-uitdatabank-events\n/);
+    expect(skill.resources).toEqual([
+      {
+        uri: SKILL_URI,
+        digest: `sha256:${createHash("sha256").update(bytes).digest("hex")}`,
+        size: bytes.length,
+      },
+    ]);
+
+    await expect(
+      client.request(
+        { method: "skills/get", params: { uri: "skill://other/SKILL.md" } },
+        z.object({}),
+      ),
+    ).rejects.toMatchObject({ code: ErrorCode.InvalidParams });
   });
 });

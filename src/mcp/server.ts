@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { UitdatabankClients } from "./clients.js";
 import { registerGuide, SERVER_INSTRUCTIONS } from "./guide.js";
+import { registerSkills, SKILLS_EXTENSION } from "./skills.js";
 import { registerOrganizerAndImageTools } from "./tools/organizer-image-tools.js";
 import { registerReadTools } from "./tools/read-tools.js";
 import { registerWriteTools } from "./tools/write-tools.js";
@@ -20,15 +21,20 @@ interface ServerOptions {
 }
 
 /**
- * Creates the MCP server with all tools, the guide resource and the guide prompt.
+ * Creates the MCP server with all tools, the guide resource and prompt, and the skill.
  * Transport-agnostic: the caller connects it to stdio, or to an in-memory transport in tests.
  */
 export function createServer(clients: UitdatabankClients, options: ServerOptions): McpServer {
   const server = new McpServer(
     { name: SERVER_NAME, version: SERVER_VERSION },
-    { instructions: SERVER_INSTRUCTIONS },
+    {
+      instructions: SERVER_INSTRUCTIONS,
+      // An empty object declares the Skills extension without the optional directoryRead.
+      capabilities: { extensions: { [SKILLS_EXTENSION]: {} } },
+    },
   );
   registerGuide(server);
+  registerSkills(server);
   registerReadTools(server, clients);
   if (!options.readOnly) {
     registerWriteTools(server, clients);
