@@ -1,0 +1,2 @@
+# Keep LF line endings on every platform; the guide loader and prettier expect them.
+* text=auto eol=lf

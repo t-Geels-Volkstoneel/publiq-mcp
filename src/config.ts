@@ -58,17 +58,41 @@ const booleanFlag = z
   .optional()
   .transform((value) => value === "true" || value === "1");
 
-const optionalUrl = z.url().optional();
+/** Hosts where plain `http` is fine, e.g. the standalone mock (`npm run mock`). */
+const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+/**
+ * A service URL override. It must be an origin such as `https://io-test.uitdatabank.be`:
+ * the clients build absolute paths (`/events`), which would silently drop a path prefix.
+ * It must use https unless it points at this machine, because the client secret and
+ * access tokens are sent to it.
+ */
+const optionalUrl = z
+  .url()
+  .refine((value) => new URL(value).pathname === "/", {
+    error: "Use only the origin, without a path, e.g. https://io-test.uitdatabank.be.",
+  })
+  .refine(
+    (value) => {
+      const url = new URL(value);
+      return url.protocol === "https:" || LOOPBACK_HOSTS.has(url.hostname);
+    },
+    { error: "Use https, so credentials are never sent unencrypted (http only for localhost)." },
+  )
+  .optional();
+
+/** MCP client configs often pass `""` for a variable they leave unset: treat it as unset. */
+const unsetIfEmpty = (value: unknown) => (value === "" ? undefined : value);
 
 const envSchema = z.object({
-  UITDATABANK_ENV: z.enum(ENVIRONMENTS).default("mock"),
-  UITDATABANK_CLIENT_ID: z.string().trim().min(1).optional(),
-  UITDATABANK_CLIENT_SECRET: z.string().trim().min(1).optional(),
+  UITDATABANK_ENV: z.preprocess(unsetIfEmpty, z.enum(ENVIRONMENTS).optional()),
+  UITDATABANK_CLIENT_ID: z.preprocess(unsetIfEmpty, z.string().trim().min(1).optional()),
+  UITDATABANK_CLIENT_SECRET: z.preprocess(unsetIfEmpty, z.string().trim().min(1).optional()),
   UITDATABANK_READ_ONLY: booleanFlag,
-  UITDATABANK_AUTH_URL: optionalUrl,
-  UITDATABANK_ENTRY_URL: optionalUrl,
-  UITDATABANK_SEARCH_URL: optionalUrl,
-  UITDATABANK_TAXONOMY_URL: optionalUrl,
+  UITDATABANK_AUTH_URL: z.preprocess(unsetIfEmpty, optionalUrl),
+  UITDATABANK_ENTRY_URL: z.preprocess(unsetIfEmpty, optionalUrl),
+  UITDATABANK_SEARCH_URL: z.preprocess(unsetIfEmpty, optionalUrl),
+  UITDATABANK_TAXONOMY_URL: z.preprocess(unsetIfEmpty, optionalUrl),
 });
 
 /**
@@ -88,7 +112,15 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
   }
   const vars = parsed.data;
 
-  if (vars.UITDATABANK_ENV === "mock") {
+  // Credentials without an environment almost always mean a forgotten UITDATABANK_ENV.
+  // Falling back to the mock would make every "event created" a silent lie.
+  if (!vars.UITDATABANK_ENV && vars.UITDATABANK_CLIENT_ID) {
+    throw new ConfigError(
+      'UITDATABANK_CLIENT_ID is set, but UITDATABANK_ENV is not. Set UITDATABANK_ENV to "test" or "production" to use those credentials, or to "mock" to use the built-in mock anyway.',
+    );
+  }
+
+  if (!vars.UITDATABANK_ENV || vars.UITDATABANK_ENV === "mock") {
     return { environment: "mock", readOnly: vars.UITDATABANK_READ_ONLY };
   }
 

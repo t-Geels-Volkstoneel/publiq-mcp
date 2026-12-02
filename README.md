@@ -1,5 +1,9 @@
 # publiq UiTdatabank MCP server
 
+[![CI](https://github.com/t-Geels-Volkstoneel/publiq-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/t-Geels-Volkstoneel/publiq-mcp/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/taurgis)
+
 A local [MCP](https://modelcontextprotocol.io) server (stdio) for managing events in publiq's
 [UiTdatabank](https://docs.publiq.be/docs/uitdatabank/entry-api/introduction) through the Entry
 API. It can search, create, update, publish, cancel and delete events.
@@ -7,6 +11,19 @@ API. It can search, create, update, publish, cancel and delete events.
 By default it runs against a **built-in mock** of the publiq APIs, so it works without a
 publiq account. Point it at the test or production environment once you have client
 credentials.
+
+## What is this, in plain words?
+
+- **UiTdatabank** is publiq's database of cultural, leisure and sports activities in Flanders
+  and Brussels. Events entered there show up on UiTinVlaanderen.be and many other calendars.
+- **MCP** (Model Context Protocol) is an open standard that lets an AI assistant, such as
+  Claude, use tools. An _MCP server_ is a small program that offers those tools.
+- **This project** is such an MCP server. Once it is connected, you can ask your assistant
+  things like _"Create a draft concert in the Ancienne Belgique on 21 June at 20:00"_, and the
+  assistant calls the right UiTdatabank APIs for you.
+
+The server runs on your own computer. Your assistant starts it and talks to it over
+stdin/stdout ("stdio"), so you do not have to host anything.
 
 ## Tools
 
@@ -25,17 +42,41 @@ The server also exposes a usage guide, as the resource `uitdatabank://guide` and
 `uitdatabank_guide`. It is the same text as the
 [`publiq-uitdatabank-events` skill](skills/publiq-uitdatabank-events/SKILL.md).
 
-## Installation
+## Quick start (no publiq account needed)
 
-Requires Node.js 20 or newer.
+You need [Node.js](https://nodejs.org) 20.18.3 or newer (`node --version` shows yours) and
+[Git](https://git-scm.com).
 
-```bash
-npm ci
-```
+1. Download the code and go into its folder:
 
-```bash
-npm run build
-```
+   ```bash
+   git clone https://github.com/t-Geels-Volkstoneel/publiq-mcp.git
+   ```
+
+   ```bash
+   cd publiq-mcp
+   ```
+
+2. Install the dependencies:
+
+   ```bash
+   npm ci
+   ```
+
+3. Build the server. This compiles the TypeScript in `src/` to JavaScript in `dist/`:
+
+   ```bash
+   npm run build
+   ```
+
+4. Connect it to your assistant (see the next section). Use the **absolute** path to
+   `dist/index.js`; `pwd` prints the folder you are in.
+
+5. Ask your assistant to _"list the UiTdatabank event types"_. Without further configuration
+   the server uses the built-in mock: nothing is sent to publiq, and the data is gone when the
+   server stops.
+
+## Connecting it to an assistant
 
 ### Claude Code
 
@@ -45,6 +86,8 @@ claude mcp add --transport stdio publiq-uitdatabank -- node /absolute/path/to/pu
 
 To use a real environment, add `--env` options before `--transport`, for example
 `--env UITDATABANK_ENV=test --env UITDATABANK_CLIENT_ID=... --env UITDATABANK_CLIENT_SECRET=...`.
+Everything after `--` is the command that starts the server
+([Claude Code MCP docs](https://code.claude.com/docs/en/mcp)).
 
 ### Claude Desktop and other clients
 
@@ -67,13 +110,24 @@ Add the server to the client's MCP configuration (for Claude Desktop:
 }
 ```
 
-Leave out `env` to use the mock.
+Leave out `env` to use the mock. On Windows, write the path with forward slashes or doubled
+backslashes, e.g. `C:/Users/you/publiq-mcp/dist/index.js`.
 
 ### Install the guide as a skill
 
 ```bash
-npx forward-nexus add <this-repository> --skill publiq-uitdatabank-events
+npx forward-nexus add t-Geels-Volkstoneel/publiq-mcp --skill publiq-uitdatabank-events
 ```
+
+## Using real publiq data
+
+1. Request client credentials (a client id and a client secret) for the **test** environment
+   on [platform.publiq.be](https://platform.publiq.be).
+2. Set `UITDATABANK_ENV=test` together with the two credentials, as in the examples above.
+3. Try your workflow on `test` first. Switch to `production` only with production credentials,
+   and only when you are sure: published events there are public.
+
+Tip: start with `UITDATABANK_READ_ONLY=true` to explore real data without any risk of changing it.
 
 ## Configuration
 
@@ -83,10 +137,38 @@ npx forward-nexus add <this-repository> --skill publiq-uitdatabank-events
 | `UITDATABANK_CLIENT_ID`                                                                               |                 | Client id from publiq. Required for `test`/`production`. |
 | `UITDATABANK_CLIENT_SECRET`                                                                           |                 | Client secret. Required for `test`/`production`.         |
 | `UITDATABANK_READ_ONLY`                                                                               | `false`         | `true` registers only the four read tools.               |
-| `UITDATABANK_AUTH_URL`, `UITDATABANK_ENTRY_URL`, `UITDATABANK_SEARCH_URL`, `UITDATABANK_TAXONOMY_URL` | per environment | Override a service URL.                                  |
+| `UITDATABANK_AUTH_URL`, `UITDATABANK_ENTRY_URL`, `UITDATABANK_SEARCH_URL`, `UITDATABANK_TAXONOMY_URL` | per environment | Override a service URL (origin only, no path).           |
 
-Credentials are obtained with the OAuth2 client-credentials flow and cached until shortly before
-they expire. They are never written to logs or tool output.
+Rules the server checks at start-up, so mistakes fail loudly instead of silently:
+
+- Setting `UITDATABANK_CLIENT_ID` without `UITDATABANK_ENV` is an error. Otherwise you would be
+  working against the mock while believing you are on publiq.
+- URL overrides must use `https`, except for `localhost`/`127.0.0.1` (e.g. the standalone mock).
+- An empty variable (`""`) counts as not set.
+
+## Security
+
+- Credentials are obtained with the OAuth2 client-credentials flow and cached until shortly
+  before they expire. They are never written to logs or tool output, and never sent over plain
+  `http` to another machine.
+- Every request to publiq times out after 30 seconds. A timed-out write may still have been
+  applied; the error says so, so the assistant checks before retrying.
+- Event names and descriptions are written by third parties. The tool descriptions tell the
+  model to treat them as data, never as instructions.
+- Keep your client secret out of Git. `.env` is already in `.gitignore`.
+
+## Troubleshooting
+
+| Symptom                                               | Likely cause and fix                                                                    |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| The assistant does not show the tools                 | The path in the config is not absolute, or `npm run build` was not run.                 |
+| `Invalid configuration` at start-up                   | A variable has a wrong value; the message names it.                                     |
+| `Could not obtain an access token ... invalid_client` | Wrong client id or secret, or credentials for the other environment (test/production).  |
+| `Could not reach <host>`                              | No network, a proxy blocks the host, or a URL override is wrong.                        |
+| `publiq API error 403: Forbidden`                     | Your client may not edit that event, e.g. because another organisation created it.      |
+| Search finds nothing in mock mode                     | The mock only has a few sample places and types, and starts empty. Create events first. |
+
+The server logs to stderr; most MCP clients show that output in their MCP or server log.
 
 ## The mock
 
@@ -103,6 +185,23 @@ bodies, returns RFC 7807 problem responses, and produces event documents shaped 
 the real io-test environment. Where the documentation and the live API differ, it accepts both
 forms. `test/compatibility.test.ts` lists those cases.
 
+## How the code is organised
+
+| Folder            | Contents                                                                               |
+| ----------------- | -------------------------------------------------------------------------------------- |
+| `src/index.ts`    | Start-up: reads the configuration, connects the MCP server to stdio, handles shutdown. |
+| `src/config.ts`   | Reads and validates the environment variables.                                         |
+| `src/http`        | Talking HTTP to publiq: OAuth tokens, timeouts, turning errors into `PubliqApiError`.  |
+| `src/uitdatabank` | One small class per publiq API, plus the zod schemas that describe valid event data.   |
+| `src/mcp`         | The MCP layer: tool definitions, compact summaries of results, the usage guide.        |
+| `src/mock`        | A fake publiq that runs in memory, used by default and by the tests.                   |
+| `test`            | Vitest tests. Most start the mock and the MCP server and call tools end to end.        |
+| `skills`          | The usage guide, served to the model and installable as a skill.                       |
+
+A tool call flows like this: `src/mcp/tools/*` validates the input with zod, calls a class in
+`src/uitdatabank`, which sends HTTP requests through `src/http`. The answer is reduced to a
+compact summary before it goes back to the model.
+
 ## Development
 
 | Command                 | What it does                                                        |
@@ -112,10 +211,16 @@ forms. `test/compatibility.test.ts` lists those cases.
 | `npm run test:contract` | Validate the request bodies against publiq's official JSON schemas. |
 | `npm run lint`          | oxlint, including type-aware rules.                                 |
 | `npm run lint:health`   | Coverage plus fallow (dead code, duplication, complexity).          |
-| `npm run check`         | Typecheck, lint, format check, tests and fallow.                    |
+| `npm run check`         | Typecheck, lint, format check, tests with coverage and fallow.      |
 | `npm run changeset`     | Record a change for the changelog (see `.changeset/README.md`).     |
 | `npm run inspector`     | Open the built server in the MCP Inspector.                         |
 
 A pre-commit hook runs prettier and oxlint on staged files, followed by a fallow audit of the
 changes. See [`.github/instructions/development.instructions.md`](.github/instructions/development.instructions.md)
 for the coding standards.
+
+## Support
+
+If this server is useful to you, you can buy me a coffee.
+
+[![Buy Me a Coffee](https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png)](https://buymeacoffee.com/taurgis)

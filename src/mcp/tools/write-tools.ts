@@ -18,8 +18,17 @@ import type { NewEvent } from "../../uitdatabank/types.js";
 import type { UitdatabankClients } from "../clients.js";
 import { errorResult, jsonResult, runTool } from "../tool-result.js";
 
-const termId = z.string().regex(/^[\w.]+$/, "Use a term id from list_event_types, e.g. 0.50.4.0.0");
-const label = z.string().trim().min(2).max(255);
+/** Term ids look like `0.50.4.0.0`: digits (and letters) separated by single dots. */
+const termId = z
+  .string()
+  .regex(/^\w+(\.\w+)*$/, "Use a term id from list_event_types, e.g. 0.50.4.0.0");
+/** Labels become part of a URL path, so `.` and `..` (which would change the path) are refused. */
+const label = z
+  .string()
+  .trim()
+  .min(2)
+  .max(255)
+  .refine((value) => value !== "..", { error: '".." is not a valid label.' });
 
 /** Registers the tools that change data in UiTdatabank. Skipped in read-only mode. */
 export function registerWriteTools(server: McpServer, { entryApi }: UitdatabankClients): void {
@@ -30,7 +39,8 @@ export function registerWriteTools(server: McpServer, { entryApi }: UitdatabankC
       description:
         "Create a new event in UiTdatabank. Before calling: find the location with search_places " +
         "and the event type with list_event_types. The event is created as a DRAFT unless " +
-        "publish is true. Returns the new event's id.",
+        "publish is true. Returns the new event's id. Not idempotent: if a call times out, " +
+        "check with search_events whether the event exists before calling again.",
       inputSchema: {
         mainLanguage: languageSchema.default("nl"),
         name: z.string().trim().min(1).max(90).describe("Plain-text title in the main language."),
@@ -58,7 +68,7 @@ export function registerWriteTools(server: McpServer, { entryApi }: UitdatabankC
           ),
         availableFrom: dateTimeSchema
           .optional()
-          .describe("With publish: only show the event from then on."),
+          .describe("Only with publish: true. Show the event on calendars from then on."),
       },
       annotations: {
         readOnlyHint: false,
@@ -69,6 +79,11 @@ export function registerWriteTools(server: McpServer, { entryApi }: UitdatabankC
     },
     (input) =>
       runTool(async () => {
+        if (input.availableFrom && !input.publish) {
+          return errorResult(
+            "availableFrom only applies when publishing. Pass publish: true, or leave out availableFrom and set it later with publish_event.",
+          );
+        }
         const { mainLanguage, name, description, eventTypeId, themeId, locationId, calendar } =
           input;
         const event: NewEvent = {
@@ -110,7 +125,9 @@ export function registerWriteTools(server: McpServer, { entryApi }: UitdatabankC
         "Change one or more properties of an existing event. Only the properties you pass are " +
         "changed. To cancel or postpone, set status (cancels/postpones all dates); to mark as " +
         "sold out, set bookingAvailability. name and description take a value per language, " +
-        "which also adds translations. calendar replaces all dates.",
+        "which also adds translations. calendar replaces all dates. contactPoint, priceInfo and " +
+        "bookingInfo are replaced as a whole: call get_event first and send the complete new " +
+        "value, or the parts you leave out are removed.",
       inputSchema: {
         eventId: uuidSchema,
         name: localizedTextSchema.optional(),
@@ -131,7 +148,8 @@ export function registerWriteTools(server: McpServer, { entryApi }: UitdatabankC
       },
       annotations: {
         readOnlyHint: false,
-        destructiveHint: false,
+        // calendar, contactPoint, priceInfo and bookingInfo overwrite existing values.
+        destructiveHint: true,
         idempotentHint: true,
         openWorldHint: true,
       },
@@ -149,6 +167,7 @@ export function registerWriteTools(server: McpServer, { entryApi }: UitdatabankC
             result.failed.error,
             `Already applied: ${result.applied.join(", ") || "nothing"}.`,
             `Not attempted: ${result.skipped.join(", ") || "nothing"}.`,
+            "Call get_event to see the current state before trying again.",
           ].join("\n"),
         );
       }),

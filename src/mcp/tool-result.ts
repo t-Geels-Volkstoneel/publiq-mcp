@@ -14,8 +14,10 @@ export function errorResult(message: string): CallToolResult {
 /**
  * Runs a tool body and converts publiq API errors into tool errors.
  *
- * API errors are expected (validation, permissions, unknown ids) and must reach the model.
- * Anything else is a bug and is rethrown, so the MCP SDK reports it as an internal error.
+ * API errors are expected (validation, permissions, unknown ids) and must reach the model, so
+ * they become an `isError` result with publiq's problem details. Anything else (a network
+ * failure, a bug) is rethrown; the MCP SDK then also returns it as an `isError` result, with
+ * only the error message as text.
  */
 export async function runTool(body: () => Promise<CallToolResult>): Promise<CallToolResult> {
   try {

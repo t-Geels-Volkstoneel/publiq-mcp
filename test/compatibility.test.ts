@@ -152,3 +152,13 @@ describe("client accepts every documented variant", () => {
     expect(summarizeEvent({ ...base, location: { "@id": placeUrl } }).location).toBe(PLACE_ID);
   });
 });
+
+describe("EntryApi path safety", () => {
+  it("refuses '.' and '..' as path segments even when the tool schema is bypassed", async () => {
+    const http = { request: () => Promise.resolve(undefined) } as unknown as PubliqHttpClient;
+    const entryApi = new EntryApi(http, "https://io-test.uitdatabank.be");
+
+    await expect(entryApi.removeLabel(PLACE_ID, "..")).rejects.toThrow("not a valid");
+    expect(() => entryApi.placeReference(".")).toThrow("not a valid");
+  });
+});

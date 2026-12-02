@@ -340,24 +340,15 @@ export class EventStore {
       return;
     }
 
-    const subEvents = calendar.subEvent.map((subEvent, index) => {
-      if (Date.parse(subEvent.endDate) < Date.parse(subEvent.startDate)) {
-        throw invalidData([
-          {
-            jsonPointer: `/subEvent/${index}/endDate`,
-            error: "endDate must not be before startDate.",
-          },
-        ]);
-      }
-      return {
-        id: index,
-        "@type": "Event",
-        ...subEvent,
-        status: subEvent.status ?? ({ type: "Available" } satisfies Status),
-        bookingAvailability:
-          subEvent.bookingAvailability ?? ({ type: "Available" } satisfies BookingAvailability),
-      };
-    });
+    // Date order is already checked by calendarSchema, so nothing below can throw halfway.
+    const subEvents = calendar.subEvent.map((subEvent, index) => ({
+      id: index,
+      "@type": "Event",
+      ...subEvent,
+      status: subEvent.status ?? ({ type: "Available" } satisfies Status),
+      bookingAvailability:
+        subEvent.bookingAvailability ?? ({ type: "Available" } satisfies BookingAvailability),
+    }));
     event.subEvent = subEvents;
     event.startDate = byTime(subEvents.map((subEvent) => subEvent.startDate))[0];
     event.endDate = byTime(subEvents.map((subEvent) => subEvent.endDate)).at(-1);

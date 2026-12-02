@@ -24,8 +24,21 @@ interface CreateEventResponse {
   url: string;
 }
 
-const eventPath = (eventId: string, suffix = "") =>
-  `/events/${encodeURIComponent(eventId)}${suffix}`;
+/**
+ * Encodes one URL path segment, such as an id or a label.
+ *
+ * `encodeURIComponent` leaves `.` and `..` alone, and `new URL()` then resolves them like
+ * directory names: `/events/<id>/labels/..` becomes `/events/<id>/`, which is the delete
+ * endpoint. Such values are never valid ids or labels, so they are refused.
+ */
+function segment(value: string): string {
+  if (value === "." || value === "..") {
+    throw new Error(`"${value}" is not a valid id or label.`);
+  }
+  return encodeURIComponent(value);
+}
+
+const eventPath = (eventId: string, suffix = "") => `/events/${segment(eventId)}${suffix}`;
 
 /**
  * Typed wrapper around the event endpoints of the UiTdatabank Entry API.
@@ -45,12 +58,12 @@ export class EntryApi {
 
   /** Builds the `@id` reference the Entry API expects for a place. */
   placeReference(placeId: string): { "@id": string } {
-    return { "@id": new URL(`/places/${placeId}`, this.baseUrl).href };
+    return { "@id": new URL(`/places/${segment(placeId)}`, this.baseUrl).href };
   }
 
   /** Builds the `@id` reference the Entry API expects for an organizer. */
   organizerReference(organizerId: string): { "@id": string } {
-    return { "@id": new URL(`/organizers/${organizerId}`, this.baseUrl).href };
+    return { "@id": new URL(`/organizers/${segment(organizerId)}`, this.baseUrl).href };
   }
 
   async createEvent(event: NewEvent): Promise<CreatedEvent> {
@@ -126,29 +139,26 @@ export class EntryApi {
   }
 
   async updateEventType(eventId: string, termId: string): Promise<void> {
-    await this.http.request("PUT", eventPath(eventId, `/type/${encodeURIComponent(termId)}`));
+    await this.http.request("PUT", eventPath(eventId, `/type/${segment(termId)}`));
   }
 
   async updateTheme(eventId: string, termId: string): Promise<void> {
-    await this.http.request("PUT", eventPath(eventId, `/theme/${encodeURIComponent(termId)}`));
+    await this.http.request("PUT", eventPath(eventId, `/theme/${segment(termId)}`));
   }
 
   async updateLocation(eventId: string, placeId: string): Promise<void> {
-    await this.http.request("PUT", eventPath(eventId, `/location/${encodeURIComponent(placeId)}`));
+    await this.http.request("PUT", eventPath(eventId, `/location/${segment(placeId)}`));
   }
 
   async updateOrganizer(eventId: string, organizerId: string): Promise<void> {
-    await this.http.request(
-      "PUT",
-      eventPath(eventId, `/organizer/${encodeURIComponent(organizerId)}`),
-    );
+    await this.http.request("PUT", eventPath(eventId, `/organizer/${segment(organizerId)}`));
   }
 
   async addLabel(eventId: string, label: string): Promise<void> {
-    await this.http.request("PUT", eventPath(eventId, `/labels/${encodeURIComponent(label)}`));
+    await this.http.request("PUT", eventPath(eventId, `/labels/${segment(label)}`));
   }
 
   async removeLabel(eventId: string, label: string): Promise<void> {
-    await this.http.request("DELETE", eventPath(eventId, `/labels/${encodeURIComponent(label)}`));
+    await this.http.request("DELETE", eventPath(eventId, `/labels/${segment(label)}`));
   }
 }

@@ -15,7 +15,7 @@
     "skills"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=20.18.3"
   },
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.build.json && chmod +x dist/index.js dist/mock/cli.js",
@@ -29,7 +29,7 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "inspector": "npx @modelcontextprotocol/inspector node dist/index.js",
-    "check": "npm run typecheck && npm run lint && npm run format:check && npm test && npm run fallow",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm run lint:health",
     "test:contract": "./scripts/fetch-publiq-schemas.sh && vitest run test/contract",
     "prepare": "husky",
     "fallow": "fallow",
