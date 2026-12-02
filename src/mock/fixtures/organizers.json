@@ -1,0 +1,26 @@
+{
+  "organizers": [
+    {
+      "id": "9a6f0b5e-2c1d-4e8f-a3b7-1d2c3e4f5a6b",
+      "mainLanguage": "nl",
+      "name": { "nl": "publiq vzw" },
+      "url": "https://www.publiq.be",
+      "address": {
+        "nl": {
+          "streetAddress": "Henegouwenkaai 41-43",
+          "postalCode": "1080",
+          "addressLocality": "Brussel",
+          "addressCountry": "BE"
+        }
+      },
+      "workflowStatus": "ACTIVE"
+    },
+    {
+      "id": "5e8d7c6b-4a3f-4e2d-9c1b-0a9f8e7d6c5b",
+      "mainLanguage": "nl",
+      "name": { "nl": "Cultuurcentrum Voorbeeld" },
+      "url": "https://cultuurcentrum.example.com",
+      "workflowStatus": "ACTIVE"
+    }
+  ]
+}

@@ -17,7 +17,8 @@ import {
 import type { EventDocument, PlaceDocument, Term } from "../uitdatabank/types.js";
 import placesFixture from "./fixtures/places.json" with { type: "json" };
 import termsFixture from "./fixtures/terms.json" with { type: "json" };
-import { forbidden, fromZodError, invalidData, notFound } from "./problems.js";
+import { EVENT_GALLERY, ImageStore } from "./image-store.js";
+import { forbidden, invalidData, notFound, parseBody } from "./problems.js";
 
 const referenceSchema = z.object({ "@id": z.string() });
 
@@ -37,6 +38,7 @@ const newEventSchema = z.intersection(
     bookingInfo: bookingInfoSchema.optional(),
     contactPoint: contactPointSchema.optional(),
     labels: z.array(z.string()).optional(),
+    mediaObject: z.array(referenceSchema).optional(),
     workflowStatus: z.enum(["DRAFT", "READY_FOR_VALIDATION"]).optional(),
     availableFrom: z.iso.datetime({ offset: true }).optional(),
   }),
@@ -58,13 +60,6 @@ interface StoredEvent {
 /** Id of the client every fixture-created event belongs to, so tests can provoke a 403. */
 const OTHER_CREATOR = "someone-else@clients";
 
-/** Parses a request body against a schema, answering `400 invalid-data` like the Entry API. */
-function parseBody<T extends z.ZodType>(schema: T, body: unknown): z.infer<T> {
-  const result = schema.safeParse(body);
-  if (!result.success) throw fromZodError(result.error);
-  return result.data;
-}
-
 /**
  * In-memory implementation of the Entry API's event rules.
  *
@@ -80,10 +75,12 @@ export class EventStore {
   /**
    * @param baseUrl - Public base URL of the mock, used in JSON-LD `@id`s.
    * @param now - Clock, injectable for tests.
+   * @param images - Uploaded images that events can link to.
    */
   constructor(
     private readonly baseUrl: string,
     private readonly now: () => Date = () => new Date(),
+    readonly images: ImageStore = new ImageStore(baseUrl),
   ) {
     this.places = placesFixture.places.map(({ id, ...place }) => ({
       ...place,
@@ -114,6 +111,7 @@ export class EventStore {
       ]);
     }
     const terms = this.resolveTerms(input.terms.map((term) => term.id));
+    const images = this.images.resolve(input.mediaObject ?? [], "/mediaObject");
     for (const [index, term] of input.terms.entries()) {
       if (term.domain && term.domain !== terms[index]?.domain) {
         throw invalidData([
@@ -152,6 +150,7 @@ export class EventStore {
       completedLanguages: [input.mainLanguage],
     }) as EventDocument;
     this.applyCalendar(document, input);
+    this.images.setImages(document, EVENT_GALLERY, images);
     this.events.set(id, { creator, document });
     return document;
   }
@@ -340,24 +339,15 @@ export class EventStore {
       return;
     }
 
-    const subEvents = calendar.subEvent.map((subEvent, index) => {
-      if (Date.parse(subEvent.endDate) < Date.parse(subEvent.startDate)) {
-        throw invalidData([
-          {
-            jsonPointer: `/subEvent/${index}/endDate`,
-            error: "endDate must not be before startDate.",
-          },
-        ]);
-      }
-      return {
-        id: index,
-        "@type": "Event",
-        ...subEvent,
-        status: subEvent.status ?? ({ type: "Available" } satisfies Status),
-        bookingAvailability:
-          subEvent.bookingAvailability ?? ({ type: "Available" } satisfies BookingAvailability),
-      };
-    });
+    // Date order is already checked by calendarSchema, so nothing below can throw halfway.
+    const subEvents = calendar.subEvent.map((subEvent, index) => ({
+      id: index,
+      "@type": "Event",
+      ...subEvent,
+      status: subEvent.status ?? ({ type: "Available" } satisfies Status),
+      bookingAvailability:
+        subEvent.bookingAvailability ?? ({ type: "Available" } satisfies BookingAvailability),
+    }));
     event.subEvent = subEvents;
     event.startDate = byTime(subEvents.map((subEvent) => subEvent.startDate))[0];
     event.endDate = byTime(subEvents.map((subEvent) => subEvent.endDate)).at(-1);

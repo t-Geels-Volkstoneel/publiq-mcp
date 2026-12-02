@@ -27,6 +27,9 @@ interface EventChanges {
   organizerId?: string;
   addLabels?: string[];
   removeLabels?: string[];
+  addImages?: string[];
+  mainImageId?: string;
+  removeImages?: string[];
 }
 
 /** Outcome of {@link applyEventUpdate}: which steps ran, which one failed, which never ran. */
@@ -51,17 +54,21 @@ interface UpdateStep {
  * @param entryApi - Entry API client.
  * @param eventId - Id of the event to change.
  * @param changes - The properties to change.
+ * @param signal - Aborted when the MCP client cancels the call; remaining steps are skipped.
  */
 export async function applyEventUpdate(
   entryApi: EntryApi,
   eventId: string,
   changes: EventChanges,
+  signal?: AbortSignal,
 ): Promise<EventUpdateResult> {
   const steps = planSteps(entryApi, eventId, changes);
   const applied: string[] = [];
 
   for (const [index, step] of steps.entries()) {
     try {
+      // The client gave up: stop instead of changing the event after it stopped listening.
+      signal?.throwIfAborted();
       // Sequential on purpose: stop at the first failure and report exactly what was applied.
       // oxlint-disable-next-line no-await-in-loop
       await step.run();
@@ -104,16 +111,16 @@ function perLanguage(
     }));
 }
 
-/** Plans one request per label. */
-function perLabel(
-  property: "addLabels" | "removeLabels",
+/** Plans one request per entry of a list, such as labels or image ids. */
+function perItem(
+  property: "addLabels" | "removeLabels" | "addImages" | "removeImages",
   stepPrefix: string,
-  run: (api: EntryApi, eventId: string, label: string) => Promise<void>,
+  run: (api: EntryApi, eventId: string, item: string) => Promise<void>,
 ): StepPlanner {
   return (api, eventId, changes) =>
-    (changes[property] ?? []).map((label) => ({
-      name: `${stepPrefix}:${label}`,
-      run: () => run(api, eventId, label),
+    (changes[property] ?? []).map((item) => ({
+      name: `${stepPrefix}:${item}`,
+      run: () => run(api, eventId, item),
     }));
 }
 
@@ -142,8 +149,12 @@ const PLANNERS: StepPlanner[] = [
   single("themeId", "theme", (api, id, value) => api.updateTheme(id, value)),
   single("locationId", "location", (api, id, value) => api.updateLocation(id, value)),
   single("organizerId", "organizer", (api, id, value) => api.updateOrganizer(id, value)),
-  perLabel("addLabels", "addLabel", (api, id, label) => api.addLabel(id, label)),
-  perLabel("removeLabels", "removeLabel", (api, id, label) => api.removeLabel(id, label)),
+  perItem("addLabels", "addLabel", (api, id, label) => api.addLabel(id, label)),
+  perItem("removeLabels", "removeLabel", (api, id, label) => api.removeLabel(id, label)),
+  // Add before choosing the main image, so a new image can become the main one.
+  perItem("addImages", "addImage", (api, id, imageId) => api.addImage(id, imageId)),
+  single("mainImageId", "mainImage", (api, id, value) => api.setMainImage(id, value)),
+  perItem("removeImages", "removeImage", (api, id, imageId) => api.removeImage(id, imageId)),
 ];
 
 function planSteps(api: EntryApi, eventId: string, changes: EventChanges): UpdateStep[] {

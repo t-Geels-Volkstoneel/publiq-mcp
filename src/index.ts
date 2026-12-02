@@ -14,8 +14,10 @@ async function main(): Promise<void> {
   const config = loadConfig(process.env);
 
   let clients;
+  let closeMock: (() => Promise<void>) | undefined;
   if (config.environment === "mock") {
     const mock = await startMockServer();
+    closeMock = () => mock.close();
     clients = createClients(mock.urls, MOCK_CLIENT_ID, MOCK_CLIENT_SECRET);
     console.error(
       "publiq-uitdatabank MCP: running against the in-memory mock. Data is lost on exit.",
@@ -26,6 +28,25 @@ async function main(): Promise<void> {
   }
 
   const server = createServer(clients, { readOnly: config.readOnly });
+
+  // An MCP client shuts a stdio server down by closing its stdin, then by sending SIGTERM.
+  // The mock's HTTP server would otherwise keep the process alive after the client is gone.
+  // See https://modelcontextprotocol.io/specification/latest/basic/transports/stdio (Shutdown).
+  let shuttingDown = false;
+  const shutdown = async () => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    try {
+      await server.close();
+      await closeMock?.();
+    } finally {
+      process.exit(0);
+    }
+  };
+  process.stdin.on("end", () => void shutdown());
+  process.on("SIGINT", () => void shutdown());
+  process.on("SIGTERM", () => void shutdown());
+
   await server.connect(new StdioServerTransport());
 }
 

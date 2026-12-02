@@ -115,6 +115,18 @@ describe("mock accepts every documented variant", () => {
     expect(response.status).toBe(201);
     expect(body.eventId).toBe(body.id);
   });
+
+  it("creates organizers in the deprecated format of the create guide (website, string name)", async () => {
+    mock = await startMockServer();
+    const organizer = mock.organizers.create(
+      { mainLanguage: "nl", website: "https://nieuw.example.com", name: "Nieuwe vzw" },
+      `${MOCK_CLIENT_ID}@clients`,
+    );
+    expect(organizer).toMatchObject({
+      url: "https://nieuw.example.com",
+      name: { nl: "Nieuwe vzw" },
+    });
+  });
 });
 
 /** An EntryApi whose HTTP client returns a canned response. */
@@ -136,6 +148,29 @@ describe("client accepts every documented variant", () => {
     );
   });
 
+  it("reads the image id from imageId (OpenAPI spec) or id (images guide)", async () => {
+    const source = { url: "https://example.com/a.png" };
+    const metadata = { description: "d", copyrightHolder: "cc", language: "nl" } as const;
+    const url = "https://io-test.uitdatabank.be/images/a";
+    for (const response of [
+      { "@id": url, imageId: "a" },
+      { "@id": url, id: "a" },
+    ]) {
+      // oxlint-disable-next-line no-await-in-loop -- two independent cases, kept readable.
+      await expect(entryApiAnswering(response).uploadImage(source, metadata)).resolves.toEqual({
+        id: "a",
+        url,
+      });
+    }
+  });
+
+  it("reads the new organizer id from id, or from the deprecated organizerId", async () => {
+    const organizer = { mainLanguage: "nl" } as never;
+    await expect(
+      entryApiAnswering({ organizerId: "o", url: "u" }).createOrganizer(organizer),
+    ).resolves.toEqual({ id: "o", url: "u" });
+  });
+
   it("summarizes events whose location is embedded or only a reference", () => {
     const base = {
       "@id": "https://io-test.uitdatabank.be/events/e1",
@@ -150,5 +185,15 @@ describe("client accepts every documented variant", () => {
       summarizeEvent({ ...base, location: { "@id": placeUrl, name: { nl: "AB" } } }).location,
     ).toBe("AB");
     expect(summarizeEvent({ ...base, location: { "@id": placeUrl } }).location).toBe(PLACE_ID);
+  });
+});
+
+describe("EntryApi path safety", () => {
+  it("refuses '.' and '..' as path segments even when the tool schema is bypassed", async () => {
+    const http = { request: () => Promise.resolve(undefined) } as unknown as PubliqHttpClient;
+    const entryApi = new EntryApi(http, "https://io-test.uitdatabank.be");
+
+    await expect(entryApi.removeLabel(PLACE_ID, "..")).rejects.toThrow("not a valid");
+    expect(() => entryApi.placeReference(".")).toThrow("not a valid");
   });
 });

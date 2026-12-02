@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { UitdatabankClients } from "./clients.js";
 import { registerGuide, SERVER_INSTRUCTIONS } from "./guide.js";
+import { registerOrganizerAndImageTools } from "./tools/organizer-image-tools.js";
 import { registerReadTools } from "./tools/read-tools.js";
 import { registerWriteTools } from "./tools/write-tools.js";
 
@@ -29,6 +30,9 @@ export function createServer(clients: UitdatabankClients, options: ServerOptions
   );
   registerGuide(server);
   registerReadTools(server, clients);
-  if (!options.readOnly) registerWriteTools(server, clients);
+  if (!options.readOnly) {
+    registerWriteTools(server, clients);
+    registerOrganizerAndImageTools(server, clients);
+  }
   return server;
 }

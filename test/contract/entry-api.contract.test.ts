@@ -46,9 +46,18 @@ function loadSpec(): OpenApi {
   return JSON.parse(readFileSync(join(APIDOCS, "reference/entry.json"), "utf8")) as OpenApi;
 }
 
-/** Finds the OpenAPI path template (e.g. `/events/{eventId}/name/{language}`) matching a path. */
+/** Number of `{placeholders}` in a path template. */
+const placeholders = (template: string) => template.split("{").length;
+
+/**
+ * Finds the OpenAPI path template (e.g. `/events/{eventId}/name/{language}`) matching a path.
+ * Templates with fewer placeholders win, so `/images/main` is not taken for `/images/{imageId}`.
+ */
 function findOperation(spec: OpenApi, method: string, path: string) {
-  for (const [template, operations] of Object.entries(spec.paths)) {
+  const templates = Object.entries(spec.paths).toSorted(
+    ([a], [b]) => placeholders(a) - placeholders(b),
+  );
+  for (const [template, operations] of templates) {
     const pattern = new RegExp(`^${template.replaceAll(/\{[^}]+\}/g, "[^/]+")}$`);
     const operation = operations[method.toLowerCase()];
     if (pattern.test(path) && operation) return { template, operation };
@@ -120,6 +129,33 @@ describe("Entry API request bodies match publiq's official schemas", () => {
     });
     const draft = await harness.callJson<{ id: string }>("create_event", newEventInput());
     await harness.callJson("publish_event", { eventId: draft.id });
+
+    const upload = (url: string) =>
+      harness.callJson<{ imageId: string }>("upload_image", {
+        url,
+        description: "Het podium",
+        copyrightHolder: "Fotograaf",
+        isAiGenerated: false,
+      });
+    const first = await upload("https://example.com/one.jpg");
+    const second = await upload("https://example.com/two.jpg");
+    const withImage = await harness.callJson<{ id: string }>(
+      "create_event",
+      newEventInput({ imageIds: [first.imageId] }),
+    );
+    await harness.callJson("update_event", {
+      eventId: withImage.id,
+      addImages: [second.imageId],
+      mainImageId: second.imageId,
+    });
+    await harness.callJson("create_organizer", {
+      name: "Jeugdhuis De Kelder",
+      website: "https://dekelder.example.org",
+      description: "Jeugdhuis in het centrum.",
+      address: { streetAddress: "Kerkstraat 1", postalCode: "9000", addressLocality: "Gent" },
+      contactPoint: { phone: ["+32 9 123 45 67"] },
+      imageIds: [first.imageId],
+    });
   });
 
   afterAll(async () => {
@@ -139,11 +175,15 @@ describe("Entry API request bodies match publiq's official schemas", () => {
       "/events/{eventId}/calendar",
       "/events/{eventId}/contact-point",
       "/events/{eventId}/description/{language}",
+      "/events/{eventId}/images",
+      "/events/{eventId}/images/main",
       "/events/{eventId}/name/{language}",
       "/events/{eventId}/price-info",
       "/events/{eventId}/status",
       "/events/{eventId}/typical-age-range",
       "/events/{eventId}/workflow-status",
+      "/images",
+      "/organizers",
     ]);
   });
 

@@ -8,6 +8,8 @@ import {
   contactPointSchema,
   dateTimeSchema,
   languageSchema,
+  LIMITS,
+  localizedNameSchema,
   localizedTextSchema,
   priceInfoSchema,
   statusSchema,
@@ -17,9 +19,34 @@ import {
 import type { NewEvent } from "../../uitdatabank/types.js";
 import type { UitdatabankClients } from "../clients.js";
 import { errorResult, jsonResult, runTool } from "../tool-result.js";
+import { imageIds } from "./organizer-image-tools.js";
 
-const termId = z.string().regex(/^[\w.]+$/, "Use a term id from list_event_types, e.g. 0.50.4.0.0");
-const label = z.string().trim().min(2).max(255);
+/** Term ids look like `0.50.4.0.0`: digits (and letters) separated by single dots. */
+const termId = z
+  .string()
+  .max(40)
+  .regex(/^\w+(\.\w+)*$/, "Use a term id from list_event_types, e.g. 0.50.4.0.0");
+/** Labels become part of a URL path, so `.` and `..` (which would change the path) are refused. */
+const label = z
+  .string()
+  // NFC, so "é" typed as one or as two code points is the same label.
+  .transform((value) => value.normalize("NFC").trim())
+  .pipe(
+    z
+      .string()
+      .min(2)
+      .max(255)
+      .refine((value) => value !== "..", { error: '".." is not a valid label.' })
+      // Zero-width and control characters make labels that look alike but never match.
+      .refine((value) => !/[\p{Cf}\p{Cc}]/u.test(value), {
+        error: "Labels must not contain invisible or control characters.",
+      }),
+  );
+/** A list of distinct labels, capped so one call cannot fan out into thousands of requests. */
+const labels = z
+  .array(label)
+  .max(LIMITS.list)
+  .transform((values) => [...new Set(values)]);
 
 /** Registers the tools that change data in UiTdatabank. Skipped in read-only mode. */
 export function registerWriteTools(server: McpServer, { entryApi }: UitdatabankClients): void {
@@ -29,11 +56,18 @@ export function registerWriteTools(server: McpServer, { entryApi }: UitdatabankC
       title: "Create event",
       description:
         "Create a new event in UiTdatabank. Before calling: find the location with search_places " +
-        "and the event type with list_event_types. The event is created as a DRAFT unless " +
-        "publish is true. Returns the new event's id.",
+        "and the event type with list_event_types, and reuse an organizer from " +
+        "search_organizers. The event is created as a DRAFT unless " +
+        "publish is true. Returns the new event's id. Not idempotent: if a call times out, " +
+        "check with search_events whether the event exists before calling again.",
       inputSchema: {
         mainLanguage: languageSchema.default("nl"),
-        name: z.string().trim().min(1).max(90).describe("Plain-text title in the main language."),
+        name: z
+          .string()
+          .trim()
+          .min(1)
+          .max(LIMITS.name)
+          .describe("Plain-text title in the main language."),
         description: z
           .string()
           .trim()
@@ -44,12 +78,19 @@ export function registerWriteTools(server: McpServer, { entryApi }: UitdatabankC
         themeId: termId.optional().describe("Recommended: one 'theme' term id."),
         locationId: uuidSchema.describe("Id of an existing place, from search_places."),
         calendar: calendarSchema,
-        organizerId: uuidSchema.optional(),
+        organizerId: uuidSchema
+          .optional()
+          .describe(
+            "Recommended. Managers of this organizer can then also edit the event on uitdatabank.be.",
+          ),
         typicalAgeRange: typicalAgeRangeSchema.optional(),
         priceInfo: priceInfoSchema.optional(),
         bookingInfo: bookingInfoSchema.optional(),
         contactPoint: contactPointSchema.optional(),
-        labels: z.array(label).optional(),
+        labels: labels.optional(),
+        imageIds: imageIds
+          .optional()
+          .describe("Ids from upload_image; the first becomes the main image."),
         publish: z
           .boolean()
           .default(false)
@@ -58,7 +99,7 @@ export function registerWriteTools(server: McpServer, { entryApi }: UitdatabankC
           ),
         availableFrom: dateTimeSchema
           .optional()
-          .describe("With publish: only show the event from then on."),
+          .describe("Only with publish: true. Show the event on calendars from then on."),
       },
       annotations: {
         readOnlyHint: false,
@@ -69,6 +110,11 @@ export function registerWriteTools(server: McpServer, { entryApi }: UitdatabankC
     },
     (input) =>
       runTool(async () => {
+        if (input.availableFrom && !input.publish) {
+          return errorResult(
+            "availableFrom only applies when publishing. Pass publish: true, or leave out availableFrom and set it later with publish_event.",
+          );
+        }
         const { mainLanguage, name, description, eventTypeId, themeId, locationId, calendar } =
           input;
         const event: NewEvent = {
@@ -90,6 +136,7 @@ export function registerWriteTools(server: McpServer, { entryApi }: UitdatabankC
           bookingInfo: input.bookingInfo,
           contactPoint: input.contactPoint,
           labels: input.labels,
+          mediaObject: input.imageIds?.map((id) => entryApi.imageReference(id)),
           workflowStatus: input.publish ? "READY_FOR_VALIDATION" : "DRAFT",
           availableFrom: input.publish ? input.availableFrom : undefined,
         };
@@ -110,10 +157,13 @@ export function registerWriteTools(server: McpServer, { entryApi }: UitdatabankC
         "Change one or more properties of an existing event. Only the properties you pass are " +
         "changed. To cancel or postpone, set status (cancels/postpones all dates); to mark as " +
         "sold out, set bookingAvailability. name and description take a value per language, " +
-        "which also adds translations. calendar replaces all dates.",
+        "which also adds translations. calendar replaces all dates. contactPoint, priceInfo and " +
+        "bookingInfo are replaced as a whole: call get_event first and send the complete new " +
+        "value, or the parts you leave out are removed. Images: addImages links images from " +
+        "upload_image, mainImageId picks the one calendars show, removeImages unlinks.",
       inputSchema: {
         eventId: uuidSchema,
-        name: localizedTextSchema.optional(),
+        name: localizedNameSchema.optional(),
         description: localizedTextSchema.optional(),
         calendar: calendarSchema.optional(),
         status: statusSchema.optional(),
@@ -126,19 +176,27 @@ export function registerWriteTools(server: McpServer, { entryApi }: UitdatabankC
         themeId: termId.optional(),
         locationId: uuidSchema.optional(),
         organizerId: uuidSchema.optional(),
-        addLabels: z.array(label).optional(),
-        removeLabels: z.array(label).optional(),
+        addLabels: labels.optional(),
+        removeLabels: labels.optional(),
+        addImages: imageIds.optional().describe("Ids from upload_image to link to the event."),
+        mainImageId: uuidSchema
+          .optional()
+          .describe("Id of a linked (or just added) image to show first on calendars."),
+        removeImages: imageIds.optional().describe("Ids of images to unlink from the event."),
       },
       annotations: {
         readOnlyHint: false,
-        destructiveHint: false,
+        // calendar, contactPoint, priceInfo and bookingInfo overwrite existing values.
+        destructiveHint: true,
         idempotentHint: true,
         openWorldHint: true,
       },
     },
-    ({ eventId, ...changes }) =>
+    ({ eventId, ...changes }, { signal }) =>
       runTool(async () => {
-        const result = await applyEventUpdate(entryApi, eventId, changes);
+        const conflict = findConflict(changes);
+        if (conflict) return errorResult(conflict);
+        const result = await applyEventUpdate(entryApi, eventId, changes, signal);
         if (result.applied.length === 0 && !result.failed) {
           return errorResult("Nothing to update: pass at least one property to change.");
         }
@@ -149,6 +207,7 @@ export function registerWriteTools(server: McpServer, { entryApi }: UitdatabankC
             result.failed.error,
             `Already applied: ${result.applied.join(", ") || "nothing"}.`,
             `Not attempted: ${result.skipped.join(", ") || "nothing"}.`,
+            "Call get_event to see the current state before trying again.",
           ].join("\n"),
         );
       }),
@@ -198,4 +257,33 @@ export function registerWriteTools(server: McpServer, { entryApi }: UitdatabankC
         return jsonResult({ eventId, workflowStatus: "DELETED" });
       }),
   );
+}
+
+/** The values that appear in both lists. */
+const both = (added: string[] = [], removed: string[] = []) =>
+  added.filter((value) => removed.includes(value));
+
+/**
+ * Finds contradictory changes, such as a label that is both added and removed. They are
+ * refused before any request, because the update has no rollback.
+ */
+function findConflict(changes: {
+  addLabels?: string[];
+  removeLabels?: string[];
+  addImages?: string[];
+  removeImages?: string[];
+  mainImageId?: string;
+}): string | undefined {
+  const labelConflicts = both(changes.addLabels, changes.removeLabels);
+  if (labelConflicts.length > 0) {
+    return `Labels in both addLabels and removeLabels: ${labelConflicts.join(", ")}. Pick one.`;
+  }
+  const imageConflicts = both(changes.addImages, changes.removeImages);
+  if (imageConflicts.length > 0) {
+    return `Images in both addImages and removeImages: ${imageConflicts.join(", ")}. Pick one.`;
+  }
+  if (changes.mainImageId && changes.removeImages?.includes(changes.mainImageId)) {
+    return "mainImageId is also in removeImages. Pick another main image or keep it.";
+  }
+  return undefined;
 }

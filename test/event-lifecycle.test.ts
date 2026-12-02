@@ -206,6 +206,58 @@ describe("errors reach the model as tool errors", () => {
     expect(textOf(result)).toContain("Not attempted: addLabel:zomer.");
   });
 
+  it("refuses a '..' label, which would turn the request into DELETE /events/{id}/", async () => {
+    const { id } = await harness.callJson<CreatedEvent>("create_event", newEventInput());
+
+    const attempts = [{ removeLabels: [".."] }, { eventTypeId: ".." }, { themeId: "." }];
+    const results = await Promise.all(
+      attempts.map((args) => harness.call("update_event", { eventId: id, ...args })),
+    );
+    expect(results.map((result) => result.isError)).toEqual([true, true, true]);
+    const event = await harness.callJson("get_event", { eventId: id });
+    expect(event).toMatchObject({ workflowStatus: "DRAFT" });
+  });
+
+  it("checks cross-field rules before sending any update request", async () => {
+    const { id } = await harness.callJson<CreatedEvent>("create_event", newEventInput());
+
+    const result = await harness.call("update_event", {
+      eventId: id,
+      name: { nl: "Mag niet doorgaan" },
+      status: { type: "Available", reason: { nl: "Geen reden nodig" } },
+    });
+
+    expect(result.isError).toBe(true);
+    const event = await harness.callJson("get_event", { eventId: id });
+    expect(event).toMatchObject({ name: { nl: "Jazz op het plein" } });
+  });
+
+  it("rejects an end date before the start date", async () => {
+    const result = await harness.call(
+      "create_event",
+      newEventInput({
+        calendar: {
+          calendarType: "single",
+          subEvent: [
+            { startDate: "2099-06-21T20:00:00+02:00", endDate: "2099-06-21T19:00:00+02:00" },
+          ],
+        },
+      }),
+    );
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toContain("endDate must not be before startDate");
+  });
+
+  it("does not silently drop availableFrom on a draft", async () => {
+    const result = await harness.call(
+      "create_event",
+      newEventInput({ availableFrom: "2099-06-01T00:00:00+02:00" }),
+    );
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toContain("availableFrom only applies when publishing");
+    expect(harness.mock.store.allEvents()).toHaveLength(0);
+  });
+
   it("asks for at least one change", async () => {
     const result = await harness.call("update_event", {
       eventId: "00000000-0000-4000-8000-000000000000",

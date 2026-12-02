@@ -1,4 +1,5 @@
 import type {
+  Address,
   BookingAvailability,
   BookingInfo,
   Calendar,
@@ -28,9 +29,35 @@ export type NewEvent = Calendar & {
   bookingInfo?: BookingInfo;
   contactPoint?: ContactPoint;
   labels?: string[];
+  /** Images, by reference; the first one becomes the main image. */
+  mediaObject?: Reference[];
   workflowStatus?: WorkflowStatus;
   availableFrom?: string;
 };
+
+/** Request body of `POST /organizers`, in the current (non-deprecated) format. */
+export interface NewOrganizer {
+  mainLanguage: Language;
+  name: LocalizedText;
+  /** The organizer's website. publiq keeps organizers unique by this URL. */
+  url: string;
+  description?: LocalizedText;
+  address?: Partial<Record<Language, Address>>;
+  contactPoint?: ContactPoint;
+  /** Images, by reference; the first one becomes the main image. */
+  images?: Reference[];
+}
+
+/** Metadata of an image to upload with `POST /images`. */
+export interface ImageMetadata {
+  description: string;
+  copyrightHolder: string;
+  language: Language;
+  isAiGenerated?: boolean;
+}
+
+/** Where the image comes from: a public URL publiq downloads, or the bytes of a file. */
+export type ImageSource = { url: string } | { file: Blob; fileName: string };
 
 /**
  * An event as returned by `GET /events/{id}` or the Search API. Only the properties this
@@ -69,6 +96,17 @@ export interface PlaceDocument {
       }
     >
   >;
+  [property: string]: unknown;
+}
+
+/** An organizer as returned by the Search API with `embed=true`. */
+export interface OrganizerDocument {
+  "@id": string;
+  mainLanguage?: Language;
+  name: LocalizedText;
+  /** The organizer's website. */
+  url?: string;
+  address?: PlaceDocument["address"];
   [property: string]: unknown;
 }
 

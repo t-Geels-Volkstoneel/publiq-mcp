@@ -1,12 +1,12 @@
 import type { Language, LocalizedText } from "../../uitdatabank/schemas.js";
-import type { EventDocument, PlaceDocument } from "../../uitdatabank/types.js";
+import type { EventDocument, OrganizerDocument, PlaceDocument } from "../../uitdatabank/types.js";
 
 /** Returns the text in the requested language, falling back to Dutch, then to any language. */
 export function pickLanguage(
   text: LocalizedText | undefined,
   language: Language,
 ): string | undefined {
-  if (!text) return undefined;
+  if (!text || typeof text !== "object") return undefined;
   return text[language] ?? text.nl ?? Object.values(text)[0];
 }
 
@@ -32,25 +32,46 @@ export function summarizeEvent(event: EventDocument) {
     // The spec allows a bare reference, the real API embeds the place: support both.
     location:
       pickLanguage(event.location?.name, event.mainLanguage) ??
-      (event.location ? idFromReference(event.location["@id"]) : undefined),
-    eventType: event.terms?.find((term) => term.domain === "eventtype")?.label,
+      (typeof event.location?.["@id"] === "string"
+        ? idFromReference(event.location["@id"])
+        : undefined),
+    // Checked, not trusted: one malformed document must not break a whole search page.
+    eventType: Array.isArray(event.terms)
+      ? event.terms.find((term) => term.domain === "eventtype")?.label
+      : undefined,
     labels: event.labels,
   };
 }
 
 /** Reduces a place to its id, name and address. */
 export function summarizePlace(place: PlaceDocument) {
-  const address = place.address?.nl ?? Object.values(place.address ?? {})[0];
   return {
     id: idFromReference(place["@id"]),
     name: pickLanguage(place.name, "nl"),
-    address: address
-      ? [
-          address.streetAddress,
-          `${address.postalCode ?? ""} ${address.addressLocality ?? ""}`.trim(),
-        ]
-          .filter(Boolean)
-          .join(", ")
-      : undefined,
+    address: formatAddress(place.address),
   };
+}
+
+/** Reduces an organizer to its id, name, website and address. */
+export function summarizeOrganizer(organizer: OrganizerDocument) {
+  return {
+    id: idFromReference(organizer["@id"]),
+    // Old organizers can have a plain-string name.
+    name:
+      typeof organizer.name === "string"
+        ? organizer.name
+        : pickLanguage(organizer.name, organizer.mainLanguage ?? "nl"),
+    website: typeof organizer.url === "string" ? organizer.url : undefined,
+    address: formatAddress(organizer.address),
+  };
+}
+
+/** "street, postal code locality", preferring the Dutch address. */
+function formatAddress(address: PlaceDocument["address"]): string | undefined {
+  if (!address || typeof address !== "object") return undefined;
+  const local = address.nl ?? Object.values(address)[0];
+  if (!local) return undefined;
+  return [local.streetAddress, `${local.postalCode ?? ""} ${local.addressLocality ?? ""}`.trim()]
+    .filter(Boolean)
+    .join(", ");
 }
