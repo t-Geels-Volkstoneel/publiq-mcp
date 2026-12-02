@@ -44,7 +44,8 @@ The server also exposes a usage guide, as the resource `uitdatabank://guide` and
 
 ## Quick start (no publiq account needed)
 
-You need [Node.js](https://nodejs.org) 20.18.3 or newer (`node --version` shows yours) and
+You need [Node.js](https://nodejs.org) 22.12 or newer, so Node 22 or 24 (`node --version` shows
+yours), and
 [Git](https://git-scm.com).
 
 1. Download the code and go into its folder:
