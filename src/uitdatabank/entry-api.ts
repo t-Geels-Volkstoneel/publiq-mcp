@@ -1,0 +1,154 @@
+// fallow-ignore-file unused-class-member -- methods are called through the UitdatabankClients
+// interface and the event-update planners, which fallow does not trace.
+import type { PubliqHttpClient } from "../http/publiq-http-client.js";
+import type {
+  BookingAvailability,
+  BookingInfo,
+  Calendar,
+  ContactPoint,
+  Language,
+  PriceInfo,
+  Status,
+} from "./schemas.js";
+import type { EventDocument, NewEvent } from "./types.js";
+
+/** Response of `POST /events`. */
+interface CreatedEvent {
+  id: string;
+  url: string;
+}
+
+interface CreateEventResponse {
+  id?: string;
+  eventId?: string;
+  url: string;
+}
+
+const eventPath = (eventId: string, suffix = "") =>
+  `/events/${encodeURIComponent(eventId)}${suffix}`;
+
+/**
+ * Typed wrapper around the event endpoints of the UiTdatabank Entry API.
+ * See https://docs.publiq.be/docs/uitdatabank/entry-api/introduction.
+ *
+ * Every method throws {@link PubliqApiError} when the API rejects the request.
+ */
+export class EntryApi {
+  /**
+   * @param http - Authenticated client for the Entry API.
+   * @param baseUrl - Entry API base URL, used to build JSON-LD references to places and organizers.
+   */
+  constructor(
+    private readonly http: PubliqHttpClient,
+    readonly baseUrl: string,
+  ) {}
+
+  /** Builds the `@id` reference the Entry API expects for a place. */
+  placeReference(placeId: string): { "@id": string } {
+    return { "@id": new URL(`/places/${placeId}`, this.baseUrl).href };
+  }
+
+  /** Builds the `@id` reference the Entry API expects for an organizer. */
+  organizerReference(organizerId: string): { "@id": string } {
+    return { "@id": new URL(`/organizers/${organizerId}`, this.baseUrl).href };
+  }
+
+  async createEvent(event: NewEvent): Promise<CreatedEvent> {
+    const response = await this.http.request<CreateEventResponse>("POST", "/events", {
+      body: event,
+    });
+    // `eventId` is the deprecated name of `id`; accept either in case only one is sent.
+    const id = response.id ?? response.eventId;
+    if (!id) throw new Error("Entry API created an event but returned no id.");
+    return { id, url: response.url };
+  }
+
+  async getEvent(eventId: string): Promise<EventDocument> {
+    return this.http.request<EventDocument>("GET", eventPath(eventId));
+  }
+
+  /** Soft-deletes the event: its `workflowStatus` becomes `DELETED`. Irreversible. */
+  async deleteEvent(eventId: string): Promise<void> {
+    await this.http.request("DELETE", eventPath(eventId));
+  }
+
+  /** Publishes the event, optionally from a future moment on. */
+  async publishEvent(eventId: string, availableFrom?: string): Promise<void> {
+    await this.http.request("PUT", eventPath(eventId, "/workflow-status"), {
+      body: { workflowStatus: "READY_FOR_VALIDATION", availableFrom },
+    });
+  }
+
+  async updateName(eventId: string, language: Language, name: string): Promise<void> {
+    await this.http.request("PUT", eventPath(eventId, `/name/${language}`), { body: { name } });
+  }
+
+  async updateDescription(eventId: string, language: Language, description: string): Promise<void> {
+    await this.http.request("PUT", eventPath(eventId, `/description/${language}`), {
+      body: { description },
+    });
+  }
+
+  async updateCalendar(eventId: string, calendar: Calendar): Promise<void> {
+    await this.http.request("PUT", eventPath(eventId, "/calendar"), { body: calendar });
+  }
+
+  /** Cancels, postpones or reinstates every date of the event. */
+  async updateStatus(eventId: string, status: Status): Promise<void> {
+    await this.http.request("PUT", eventPath(eventId, "/status"), { body: status });
+  }
+
+  async updateBookingAvailability(
+    eventId: string,
+    availability: BookingAvailability,
+  ): Promise<void> {
+    await this.http.request("PUT", eventPath(eventId, "/booking-availability"), {
+      body: availability,
+    });
+  }
+
+  async updateTypicalAgeRange(eventId: string, typicalAgeRange: string): Promise<void> {
+    await this.http.request("PUT", eventPath(eventId, "/typical-age-range"), {
+      body: { typicalAgeRange },
+    });
+  }
+
+  async updatePriceInfo(eventId: string, priceInfo: PriceInfo): Promise<void> {
+    await this.http.request("PUT", eventPath(eventId, "/price-info"), { body: priceInfo });
+  }
+
+  async updateBookingInfo(eventId: string, bookingInfo: BookingInfo): Promise<void> {
+    await this.http.request("PUT", eventPath(eventId, "/booking-info"), { body: bookingInfo });
+  }
+
+  async updateContactPoint(eventId: string, contactPoint: ContactPoint): Promise<void> {
+    await this.http.request("PUT", eventPath(eventId, "/contact-point"), { body: contactPoint });
+  }
+
+  async updateEventType(eventId: string, termId: string): Promise<void> {
+    await this.http.request("PUT", eventPath(eventId, `/type/${encodeURIComponent(termId)}`));
+  }
+
+  async updateTheme(eventId: string, termId: string): Promise<void> {
+    await this.http.request("PUT", eventPath(eventId, `/theme/${encodeURIComponent(termId)}`));
+  }
+
+  async updateLocation(eventId: string, placeId: string): Promise<void> {
+    await this.http.request("PUT", eventPath(eventId, `/location/${encodeURIComponent(placeId)}`));
+  }
+
+  async updateOrganizer(eventId: string, organizerId: string): Promise<void> {
+    await this.http.request(
+      "PUT",
+      eventPath(eventId, `/organizer/${encodeURIComponent(organizerId)}`),
+    );
+  }
+
+  async addLabel(eventId: string, label: string): Promise<void> {
+    await this.http.request("PUT", eventPath(eventId, `/labels/${encodeURIComponent(label)}`));
+  }
+
+  async removeLabel(eventId: string, label: string): Promise<void> {
+    await this.http.request("DELETE", eventPath(eventId, `/labels/${encodeURIComponent(label)}`));
+  }
+}

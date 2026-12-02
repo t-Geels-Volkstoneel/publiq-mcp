@@ -1,0 +1,40 @@
+name: Release
+
+# Changesets release-PR flow: after CI succeeds on `main` and pending `.changeset/*.md` files
+# exist, changesets/action opens (or updates) a "Version Packages" PR that bumps the version
+# and writes CHANGELOG.md. This workflow does not publish to npm.
+#
+# One-time repository setting: Settings -> Actions -> General -> Workflow permissions:
+# "Read and write permissions" and "Allow GitHub Actions to create and approve pull requests".
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency: ${{ github.workflow }}-${{ github.ref }}
+
+jobs:
+  release-pr:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          # @changesets/cli 3 requires Node ^22.11 || ^24 || >=26.
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: changesets/action@v2
+        with:
+          version: npm run version-packages
+          title: "chore: release publiq-uitdatabank-mcp"
+          commit: "chore: release publiq-uitdatabank-mcp"

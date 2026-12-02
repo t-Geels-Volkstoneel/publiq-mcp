@@ -1,0 +1,347 @@
+{
+  "version": 6,
+  "skills": {
+    "code-review": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "computedHash": "7e76e9fb11ee141113d496c580f26d0fba651c7a894bf7d4f575d4247fee93c3",
+      "agents": [
+        "github-copilot",
+        "claude-code",
+        "codex",
+        "cursor",
+        "antigravity"
+      ],
+      "repoPath": "skills/engineering/code-review/SKILL.md",
+      "installPath": ".agents/skills/code-review",
+      "installHash": "aac801a2831e46e776c5494cf34bec45d37f9dd689ceed2c740cb30b63d9d1b5",
+      "sourceHash": "7e76e9fb11ee141113d496c580f26d0fba651c7a894bf7d4f575d4247fee93c3",
+      "resolvedCommit": "fe3b143d813e0d9f0b22531e4e4c5f239745d643"
+    },
+    "codebase-design": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "computedHash": "b0aa5633d51bfab1bfd0b2d864718e932edf889a11f229adea6346df630110d5",
+      "agents": [
+        "github-copilot",
+        "claude-code",
+        "codex",
+        "cursor",
+        "antigravity"
+      ],
+      "repoPath": "skills/engineering/codebase-design/SKILL.md",
+      "installPath": ".agents/skills/codebase-design",
+      "installHash": "c9792a4c6d6c630ca81ee7ef253be2e7d51b5194532d12105e4befc47f290f2a",
+      "sourceHash": "b0aa5633d51bfab1bfd0b2d864718e932edf889a11f229adea6346df630110d5",
+      "resolvedCommit": "fe3b143d813e0d9f0b22531e4e4c5f239745d643"
+    },
+    "diagnosing-bugs": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "computedHash": "445bdf5050029ae488a1c9d02f8474133303aca0fc3f8adb358f9df95c1440e3",
+      "agents": [
+        "github-copilot",
+        "claude-code",
+        "codex",
+        "cursor",
+        "antigravity"
+      ],
+      "repoPath": "skills/engineering/diagnosing-bugs/SKILL.md",
+      "installPath": ".agents/skills/diagnosing-bugs",
+      "installHash": "684b98c056c99879152a051894e505511294be6e33a75aa78503973e498c3d3b",
+      "sourceHash": "445bdf5050029ae488a1c9d02f8474133303aca0fc3f8adb358f9df95c1440e3",
+      "resolvedCommit": "fe3b143d813e0d9f0b22531e4e4c5f239745d643"
+    },
+    "domain-modeling": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "computedHash": "005477a3e2885ad489494d12de5af9ff16a9074a7b83e7937930b1556adef63c",
+      "agents": [
+        "github-copilot",
+        "claude-code",
+        "codex",
+        "cursor",
+        "antigravity"
+      ],
+      "repoPath": "skills/engineering/domain-modeling/SKILL.md",
+      "installPath": ".agents/skills/domain-modeling",
+      "installHash": "927177152b4315a6735d605e50b5e63b673ec728bbbdc0b6d2839a14b68619e9",
+      "sourceHash": "005477a3e2885ad489494d12de5af9ff16a9074a7b83e7937930b1556adef63c",
+      "resolvedCommit": "fe3b143d813e0d9f0b22531e4e4c5f239745d643"
+    },
+    "grill-with-docs": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "computedHash": "a226d7a50a82e354a9aec53a843828a5ae995a10f9272711856c4a7e6818a647",
+      "agents": [
+        "github-copilot",
+        "claude-code",
+        "codex",
+        "cursor",
+        "antigravity"
+      ],
+      "repoPath": "skills/engineering/grill-with-docs/SKILL.md",
+      "installPath": ".agents/skills/grill-with-docs",
+      "installHash": "3235d49b42396490bbe1f4a765140ca9e75c0a6f6b6294ea82ba8a077ca0de98",
+      "sourceHash": "a226d7a50a82e354a9aec53a843828a5ae995a10f9272711856c4a7e6818a647",
+      "resolvedCommit": "fe3b143d813e0d9f0b22531e4e4c5f239745d643"
+    },
+    "handoff": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "computedHash": "1831c47f8ceaaf4ac8f1e796acf731b615c3da30d7c87154921929f9a9f556b1",
+      "agents": [
+        "github-copilot",
+        "claude-code",
+        "codex",
+        "cursor",
+        "antigravity"
+      ],
+      "repoPath": "skills/productivity/handoff/SKILL.md",
+      "installPath": ".agents/skills/handoff",
+      "installHash": "8e22aa540886050386ddf68705ed32e3173de1b6bcb5a94f2c8313b536016a73",
+      "sourceHash": "1831c47f8ceaaf4ac8f1e796acf731b615c3da30d7c87154921929f9a9f556b1",
+      "resolvedCommit": "fe3b143d813e0d9f0b22531e4e4c5f239745d643"
+    },
+    "implement": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "computedHash": "04e1a0fd0569e3db5f765d471fc57c5d27120ea874bac7827422fdb372400566",
+      "agents": [
+        "github-copilot",
+        "claude-code",
+        "codex",
+        "cursor",
+        "antigravity"
+      ],
+      "repoPath": "skills/engineering/implement/SKILL.md",
+      "installPath": ".agents/skills/implement",
+      "installHash": "d1c30353e994ab956842ff136f06f6302ef64ab46ae68f831a3dd59c24973b6b",
+      "sourceHash": "04e1a0fd0569e3db5f765d471fc57c5d27120ea874bac7827422fdb372400566",
+      "resolvedCommit": "fe3b143d813e0d9f0b22531e4e4c5f239745d643"
+    },
+    "improve-codebase-architecture": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "computedHash": "837f2be1b85d995483ac041941389e4735abf5398cde9c7a406a3a4a39387f58",
+      "agents": [
+        "github-copilot",
+        "claude-code",
+        "codex",
+        "cursor",
+        "antigravity"
+      ],
+      "repoPath": "skills/engineering/improve-codebase-architecture/SKILL.md",
+      "installPath": ".agents/skills/improve-codebase-architecture",
+      "installHash": "34a6c5ee85983b8f41bd46e5abae20edc05c28eed0434a042c2f4cfd298566c4",
+      "sourceHash": "837f2be1b85d995483ac041941389e4735abf5398cde9c7a406a3a4a39387f58",
+      "resolvedCommit": "fe3b143d813e0d9f0b22531e4e4c5f239745d643"
+    },
+    "ponytail": {
+      "source": "dietrichgebert/ponytail",
+      "sourceType": "github",
+      "computedHash": "0747ddde209ebd2a66b5ba3b1327b2e0253a9fa9ffcb209461839fc20a6b7b9c",
+      "agents": [
+        "github-copilot",
+        "claude-code",
+        "codex",
+        "cursor",
+        "antigravity"
+      ],
+      "repoPath": "skills/ponytail/SKILL.md",
+      "installPath": ".agents/skills/ponytail",
+      "installHash": "0747ddde209ebd2a66b5ba3b1327b2e0253a9fa9ffcb209461839fc20a6b7b9c",
+      "sourceHash": "0747ddde209ebd2a66b5ba3b1327b2e0253a9fa9ffcb209461839fc20a6b7b9c",
+      "resolvedCommit": "ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10"
+    },
+    "research": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "computedHash": "6dc8d64638916fabe12c07966f0260d76b5b8d3442d17c954bb24da86a86358a",
+      "agents": [
+        "github-copilot",
+        "claude-code",
+        "codex",
+        "cursor",
+        "antigravity"
+      ],
+      "repoPath": "skills/engineering/research/SKILL.md",
+      "installPath": ".agents/skills/research",
+      "installHash": "b128cbaada4453566553494c113e08d812bda22c7273eaf088457dadf186121a",
+      "sourceHash": "6dc8d64638916fabe12c07966f0260d76b5b8d3442d17c954bb24da86a86358a",
+      "resolvedCommit": "fe3b143d813e0d9f0b22531e4e4c5f239745d643"
+    },
+    "tdd": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "computedHash": "f82c22f1f8e1f5872cb0340d139bff66d78731f382c675b2e1202d3220dbb970",
+      "agents": [
+        "github-copilot",
+        "claude-code",
+        "codex",
+        "cursor",
+        "antigravity"
+      ],
+      "repoPath": "skills/engineering/tdd/SKILL.md",
+      "installPath": ".agents/skills/tdd",
+      "installHash": "98d1b6133d5e7e590ca3492b4203b0db0855c22194d07bcd18e1eb7b257e5df0",
+      "sourceHash": "f82c22f1f8e1f5872cb0340d139bff66d78731f382c675b2e1202d3220dbb970",
+      "resolvedCommit": "fe3b143d813e0d9f0b22531e4e4c5f239745d643"
+    },
+    "thermo-nuclear-code-quality-review": {
+      "source": "taurgis/b2c-plugin-catalog-reducer",
+      "sourceType": "github",
+      "computedHash": "1b535ba2db267b0662ea1b362a624463abcb9c0b837038b95c71eb89a7d40cd4",
+      "agents": [
+        "github-copilot",
+        "claude-code",
+        "codex",
+        "cursor",
+        "antigravity"
+      ],
+      "repoPath": ".agents/skills/thermo-nuclear-code-quality-review/SKILL.md",
+      "installPath": ".agents/skills/thermo-nuclear-code-quality-review",
+      "installHash": "64f0b90cb6b0619122596fd2e2d94ef14036fa8d908039312f0ebd15facbec95",
+      "sourceHash": "1b535ba2db267b0662ea1b362a624463abcb9c0b837038b95c71eb89a7d40cd4",
+      "resolvedCommit": "1e5f8a31fc87a3806e3237f6bb5e14f49bc13d54"
+    },
+    "to-spec": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "computedHash": "d3a0f3534035761b091219f977dadef7240ebcd5bd9bb5f2432e4cafca1ef05c",
+      "agents": [
+        "github-copilot",
+        "claude-code",
+        "codex",
+        "cursor",
+        "antigravity"
+      ],
+      "repoPath": "skills/engineering/to-spec/SKILL.md",
+      "installPath": ".agents/skills/to-spec",
+      "installHash": "610380d7d5654a2a3d7b9ca314d7498717ee8baf05badef159708550319d3cf8",
+      "sourceHash": "d3a0f3534035761b091219f977dadef7240ebcd5bd9bb5f2432e4cafca1ef05c",
+      "resolvedCommit": "fe3b143d813e0d9f0b22531e4e4c5f239745d643"
+    },
+    "vitest-cli-testing-and-mocking": {
+      "source": "taurgis/b2c-plugin-catalog-reducer",
+      "sourceType": "github",
+      "computedHash": "a2ae51e830388dc7a56df00651cbab7cf67948fd3069b3d330561acfbbe1c80c",
+      "agents": [
+        "github-copilot",
+        "claude-code",
+        "codex",
+        "cursor",
+        "antigravity"
+      ],
+      "repoPath": ".agents/skills/vitest-cli-testing-and-mocking/SKILL.md",
+      "installPath": ".agents/skills/vitest-cli-testing-and-mocking",
+      "installHash": "7f599903c91fbf15430d27ed5e545a8e22c648d3cfa98bf74463fea28bbff458",
+      "sourceHash": "a2ae51e830388dc7a56df00651cbab7cf67948fd3069b3d330561acfbbe1c80c",
+      "resolvedCommit": "1e5f8a31fc87a3806e3237f6bb5e14f49bc13d54"
+    },
+    "web-research": {
+      "source": "taurgis/bonsai",
+      "sourceType": "github",
+      "computedHash": "6bd2fa5f38aafafc7165063dbea64d87780e29cce9281d7503099e7f1fb8a02c",
+      "agents": [
+        "github-copilot",
+        "claude-code",
+        "codex",
+        "cursor",
+        "antigravity"
+      ],
+      "repoPath": ".agents/skills/web-research/SKILL.md",
+      "installPath": ".agents/skills/web-research",
+      "installHash": "0b56cb8e96141b532a9ec77ecf992523a7e3097b613bc3238020e1bff7de7775",
+      "sourceHash": "6bd2fa5f38aafafc7165063dbea64d87780e29cce9281d7503099e7f1fb8a02c",
+      "sourceVersion": "3.2.0",
+      "installVersion": "3.2.0",
+      "resolvedCommit": "d9ef78a691aec7c038ec09e083efc77d198100c9",
+      "resolvedVersion": "3.2.0"
+    }
+  },
+  "instructions": {
+    ".github/instructions/web-research.instructions.md": {
+      "source": "taurgis/bonsai",
+      "sourceType": "github",
+      "repoPath": ".github/instructions/web-research.instructions.md",
+      "installPath": ".github/instructions/web-research.instructions.md",
+      "computedHash": "5438b6c1012f176a0f0f30bc26b09a835985b6c8d272329a2db5afd16d0971c1",
+      "agents": [
+        "github-copilot",
+        "claude-code",
+        "codex",
+        "cursor",
+        "antigravity"
+      ],
+      "installHash": "5438b6c1012f176a0f0f30bc26b09a835985b6c8d272329a2db5afd16d0971c1",
+      "sourceHash": "5438b6c1012f176a0f0f30bc26b09a835985b6c8d272329a2db5afd16d0971c1",
+      "sourceVersion": "4.1.0",
+      "installVersion": "4.1.0",
+      "resolvedCommit": "d9ef78a691aec7c038ec09e083efc77d198100c9",
+      "resolvedVersion": "4.1.0"
+    }
+  },
+  "customAgents": {
+    ".github/agents/official-docs-researcher.agent.md": {
+      "source": "taurgis/bonsai",
+      "sourceType": "github",
+      "repoPath": ".github/agents/official-docs-researcher.agent.md",
+      "installPath": ".github/agents/official-docs-researcher.agent.md",
+      "computedHash": "612f271084282da28ef1d52304f6b15a3ca089f39b0a98e7ebaf9ec96364114d",
+      "agents": [
+        "github-copilot",
+        "claude-code",
+        "codex",
+        "cursor",
+        "antigravity"
+      ],
+      "installHash": "612f271084282da28ef1d52304f6b15a3ca089f39b0a98e7ebaf9ec96364114d",
+      "sourceHash": "7005c0a930c98278e6429b81c5fb4058dd70e3f2f27458b78334c4d862bb63d9",
+      "sourceVersion": "4.2.0",
+      "installVersion": "4.2.0",
+      "resolvedCommit": "d9ef78a691aec7c038ec09e083efc77d198100c9",
+      "resolvedVersion": "4.2.0"
+    },
+    ".github/agents/senior-code-reviewer.agent.md": {
+      "source": "taurgis/bonsai",
+      "sourceType": "github",
+      "repoPath": ".github/agents/senior-code-reviewer.agent.md",
+      "installPath": ".github/agents/senior-code-reviewer.agent.md",
+      "computedHash": "d1fc15720af06634d2c67173e8038a02bb18dd1b39e56c494079c4c4438509ba",
+      "agents": [
+        "github-copilot",
+        "claude-code",
+        "codex",
+        "cursor",
+        "antigravity"
+      ],
+      "installHash": "d1fc15720af06634d2c67173e8038a02bb18dd1b39e56c494079c4c4438509ba",
+      "sourceHash": "6594da737ce85dc6e083b4235abad5a5f2a6514a8ecefd16d8341ccbd7967fee",
+      "sourceVersion": "1.0.0",
+      "installVersion": "1.0.0",
+      "resolvedCommit": "d9ef78a691aec7c038ec09e083efc77d198100c9",
+      "resolvedVersion": "1.0.0"
+    },
+    ".github/agents/senior-qa-engineer.agent.md": {
+      "source": "taurgis/bonsai",
+      "sourceType": "github",
+      "repoPath": ".github/agents/senior-qa-engineer.agent.md",
+      "installPath": ".github/agents/senior-qa-engineer.agent.md",
+      "computedHash": "223867cb8a005578b0e6305e4dc64f9618739733128d7ddbca64e6f6b737e5ed",
+      "agents": [
+        "github-copilot",
+        "claude-code",
+        "codex",
+        "cursor",
+        "antigravity"
+      ],
+      "installHash": "223867cb8a005578b0e6305e4dc64f9618739733128d7ddbca64e6f6b737e5ed",
+      "sourceHash": "5d3281ec409ce396606240a6b6e1ab012d2e480c369587b279eca2d5b22bc17e",
+      "sourceVersion": "1.0.0",
+      "installVersion": "1.0.0",
+      "resolvedCommit": "d9ef78a691aec7c038ec09e083efc77d198100c9",
+      "resolvedVersion": "1.0.0"
+    }
+  }
+}

@@ -1,0 +1,106 @@
+---
+name: publiq-uitdatabank-events
+description: How to manage events in publiq's UiTdatabank with the publiq-uitdatabank MCP server — searching, creating, updating, publishing, cancelling and deleting events. Use whenever the user wants to add an activity to UiTdatabank / UiTinVlaanderen, change or cancel an existing event, mark it sold out, or find their events, and the publiq-uitdatabank MCP tools are available.
+---
+
+# Managing UiTdatabank events with the publiq-uitdatabank MCP server
+
+UiTdatabank is publiq's database of cultural, leisure and sports activities in Flanders and
+Brussels. Events entered here appear on UiTinVlaanderen.be and over a thousand other calendars.
+This MCP server manages events through publiq's Entry API.
+
+## Tools
+
+| Tool               | Use it to                                                               |
+| ------------------ | ----------------------------------------------------------------------- |
+| `search_events`    | Find events. Pass `workflowStatus: ["DRAFT"]` to also find drafts.      |
+| `get_event`        | Read the full current data of one event (always before `update_event`). |
+| `search_places`    | Find the venue (place) id to use as an event's location.                |
+| `list_event_types` | Find the event type (`eventtype`) and theme (`theme`) term ids.         |
+| `create_event`     | Create a new event (draft by default).                                  |
+| `update_event`     | Change properties, translate, cancel, postpone or mark sold out.        |
+| `publish_event`    | Make a draft visible on the calendars.                                  |
+| `delete_event`     | Remove a duplicate or mistaken event. Irreversible.                     |
+
+When the server runs in read-only mode only the first four tools exist.
+
+## Creating an event
+
+1. **Find the location.** Call `search_places` with the venue name and/or postal code. publiq
+   requires reusing existing places; never invent an id. If nothing matches, tell the user —
+   creating places is not supported by this server.
+2. **Pick the classification.** Call `list_event_types`. Choose exactly one `eventtype`
+   (e.g. `0.50.4.0.0` Concert) and preferably one `theme` (e.g. Jazz en blues).
+3. **Choose the calendar type:**
+   - `single` — one date, e.g. a concert. `subEvent` has exactly one `{startDate, endDate}`.
+   - `multiple` — several separate dates, e.g. a festival or a play with multiple shows.
+   - `periodic` — a recurring activity between `startDate` and `endDate` with `openingHours`,
+     e.g. a weekly course.
+   - `permanent` — always available, optionally with `openingHours`.
+
+   Dates are ISO-8601 with a timezone offset: `2026-06-21T20:00:00+02:00` (Belgian summer time is
+   `+02:00`, winter time `+01:00`).
+
+4. **Call `create_event`.** Name and description are plain text (no HTML, no "AFGELAST" or
+   "UITVERKOCHT" in the title). Add `typicalAgeRange` (e.g. `"6-12"`, `"18-"`, `"-"` for all
+   ages), `priceInfo` and `bookingInfo` when known: calendars often skip events without them.
+5. **Publish** with `publish: true` on create, or later with `publish_event`. Confirm with the
+   user before publishing; drafts are invisible to the public.
+
+### Example
+
+```json
+{
+  "name": "Jazz op het plein",
+  "description": "Een zomeravond vol jazz met lokale bands.",
+  "eventTypeId": "0.50.4.0.0",
+  "themeId": "1.8.2.0.0",
+  "locationId": "<id from search_places>",
+  "calendar": {
+    "calendarType": "single",
+    "subEvent": [
+      { "startDate": "2026-06-21T20:00:00+02:00", "endDate": "2026-06-21T23:00:00+02:00" }
+    ]
+  },
+  "typicalAgeRange": "-",
+  "priceInfo": [{ "category": "base", "price": 12 }]
+}
+```
+
+## Changing an event
+
+Call `get_event` first, then `update_event` with only the properties that change.
+
+- **Cancel:** `status: { "type": "Unavailable", "reason": { "nl": "…" } }`.
+- **Postpone:** `status: { "type": "TemporarilyUnavailable" }`. Create a new event (or date) for the
+  new date instead of editing the old one, so attendees see it was moved.
+- **Sold out:** `bookingAvailability: { "type": "Unavailable" }`.
+- **Translate:** `name: { "fr": "…" }`, `description: { "en": "…" }`.
+- **New dates:** `calendar` replaces all dates at once.
+- **Labels:** `addLabels` / `removeLabels`.
+
+`update_event` sends one request per property and stops at the first error. Its error message
+lists what was already applied, so report a partial update honestly.
+
+## Deleting
+
+Only delete duplicates or events entered by mistake, after the user confirms. Never delete an
+event because it is cancelled (use `status`) or because it is over (it disappears by itself).
+
+## Workflow statuses
+
+`DRAFT` (not visible) → `READY_FOR_VALIDATION` (published, visible on most calendars) →
+`APPROVED` (set by publiq's moderators, not by this server). `REJECTED` and `DELETED` are final.
+
+## Errors
+
+Errors come from the Entry API as problem details: a title, an optional detail and, for invalid
+data, one line per failing property (e.g. `/name/nl: must not be empty`). Fix the input and retry;
+do not retry unchanged. `403` means the credentials may not edit that event; `404` means the id
+does not exist.
+
+## Environments
+
+The server runs against `mock` (an in-memory fake, the default), `test` or `production`.
+In `mock` mode data is lost when the server stops, and only a few sample places and event types
+exist. Mention this when results look sparse.

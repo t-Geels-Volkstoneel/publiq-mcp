@@ -1,0 +1,140 @@
+/**
+ * Zod schemas for the parts of the UiTdatabank event model this server writes.
+ *
+ * They mirror the official JSON schemas in https://github.com/cultuurnet/apidocs
+ * (`projects/uitdatabank/models/event-*.json` and `common-*.json`). They are deliberately
+ * not exhaustive: the Entry API remains the source of truth and reports anything we miss.
+ */
+import { z } from "zod";
+
+const LANGUAGES = ["nl", "fr", "de", "en"] as const;
+export const languageSchema = z.enum(LANGUAGES).describe("Language code: nl, fr, de or en.");
+export type Language = z.infer<typeof languageSchema>;
+
+const nonBlank = z.string().trim().min(1);
+
+/** A text with a value per language, e.g. `{ "nl": "Concert", "en": "Concert" }`. */
+export const localizedTextSchema = z.partialRecord(languageSchema, nonBlank);
+export type LocalizedText = z.infer<typeof localizedTextSchema>;
+
+/** ISO-8601 date-time with an offset, as the Entry API requires. */
+const dateTime = z.iso
+  .datetime({ offset: true })
+  .describe("ISO-8601 date-time with timezone offset, e.g. 2026-06-21T20:00:00+02:00.");
+
+const uuid = z.uuid();
+
+const statusTypeSchema = z
+  .enum(["Available", "TemporarilyUnavailable", "Unavailable"])
+  .describe(
+    "Available = happening as planned, TemporarilyUnavailable = postponed, Unavailable = cancelled.",
+  );
+
+/** Cancellation/postponement status of an event or one of its dates. */
+export const statusSchema = z.object({
+  type: statusTypeSchema,
+  reason: localizedTextSchema
+    .optional()
+    .describe("Optional explanation per language. Only allowed for (Temporarily)Unavailable."),
+});
+export type Status = z.infer<typeof statusSchema>;
+
+export const bookingAvailabilitySchema = z.object({
+  type: z.enum(["Available", "Unavailable"]).describe("Unavailable = sold out / fully booked."),
+});
+export type BookingAvailability = z.infer<typeof bookingAvailabilitySchema>;
+
+const subEventSchema = z.object({
+  startDate: dateTime,
+  endDate: dateTime,
+  status: statusSchema.optional(),
+  bookingAvailability: bookingAvailabilitySchema.optional(),
+});
+
+const openingHoursSchema = z.object({
+  opens: z.string().regex(/^([01]?\d|2[0-3]):[0-5]\d$/, "Use HH:MM"),
+  closes: z.string().regex(/^([01]?\d|2[0-3]):[0-5]\d$/, "Use HH:MM"),
+  dayOfWeek: z
+    .array(z.enum(["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]))
+    .min(1),
+});
+
+/**
+ * When an event takes place. Mirrors the four `calendarType`s of the Entry API:
+ * one date, several dates, a recurring period, or permanently.
+ */
+export const calendarSchema = z.discriminatedUnion("calendarType", [
+  z.object({
+    calendarType: z.literal("single"),
+    subEvent: z.array(subEventSchema).length(1).describe("Exactly one date."),
+  }),
+  z.object({
+    calendarType: z.literal("multiple"),
+    subEvent: z.array(subEventSchema).min(2).describe("Two or more dates."),
+  }),
+  z.object({
+    calendarType: z.literal("periodic"),
+    startDate: dateTime,
+    endDate: dateTime,
+    openingHours: z.array(openingHoursSchema).optional(),
+  }),
+  z.object({
+    calendarType: z.literal("permanent"),
+    openingHours: z.array(openingHoursSchema).optional(),
+  }),
+]);
+export type Calendar = z.infer<typeof calendarSchema>;
+
+export const typicalAgeRangeSchema = z
+  .string()
+  .regex(/^\d*-\d*$/, 'Use "min-max", e.g. "6-12", "18-" or "-" for all ages.');
+
+export const priceInfoSchema = z
+  .array(
+    z.object({
+      category: z.enum(["base", "tariff"]),
+      price: z.number().min(0),
+      priceCurrency: z.literal("EUR").default("EUR"),
+      name: localizedTextSchema
+        .optional()
+        .describe("Required for tariffs, e.g. { nl: 'Jongeren' }."),
+    }),
+  )
+  .min(1)
+  .refine((items) => items.filter((item) => item.category === "base").length === 1, {
+    error: 'Exactly one price with category "base" is required.',
+  })
+  .refine((items) => items.every((item) => item.category === "base" || item.name), {
+    error: "Every tariff needs a name.",
+  });
+export type PriceInfo = z.infer<typeof priceInfoSchema>;
+
+export const bookingInfoSchema = z
+  .object({
+    phone: nonBlank.optional(),
+    email: z.email().optional(),
+    url: z.url().optional(),
+    urlLabel: localizedTextSchema.optional(),
+    availabilityStarts: dateTime.optional(),
+    availabilityEnds: dateTime.optional(),
+  })
+  .refine((info) => !info.url || info.urlLabel, { error: "urlLabel is required when url is set." });
+export type BookingInfo = z.infer<typeof bookingInfoSchema>;
+
+export const contactPointSchema = z.object({
+  phone: z.array(nonBlank).default([]),
+  email: z.array(z.email()).default([]),
+  url: z.array(z.url()).default([]),
+});
+export type ContactPoint = z.infer<typeof contactPointSchema>;
+
+export const workflowStatusSchema = z.enum([
+  "DRAFT",
+  "READY_FOR_VALIDATION",
+  "APPROVED",
+  "REJECTED",
+  "DELETED",
+]);
+export type WorkflowStatus = z.infer<typeof workflowStatusSchema>;
+
+export { uuid as uuidSchema, dateTime as dateTimeSchema };

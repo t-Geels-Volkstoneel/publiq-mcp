@@ -1,0 +1,82 @@
+import { PubliqApiError } from "./errors.js";
+
+/** Supplies bearer tokens for publiq API requests. */
+export interface TokenProvider {
+  /** Returns a valid access token, requesting a new one when none is cached. */
+  getToken(): Promise<string>;
+  /** Drops the cached token so the next {@link getToken} call fetches a fresh one. */
+  invalidate(): void;
+}
+
+/** Refresh this long before the reported expiry, so a token never expires mid-request. */
+const EXPIRY_MARGIN_MS = 30_000;
+
+interface TokenResponse {
+  access_token: string;
+  expires_in: number;
+}
+
+/**
+ * Obtains client access tokens with the OAuth2 client-credentials flow and caches them until
+ * shortly before they expire. Concurrent callers share one in-flight token request.
+ *
+ * See https://docs.publiq.be/docs/authentication/methods/client-access-token.
+ */
+export class ClientCredentialsTokenProvider implements TokenProvider {
+  private cached: { token: string; expiresAt: number } | undefined;
+  private pending: Promise<string> | undefined;
+
+  /**
+   * @param authUrl - Base URL of the UiTiD authorization server.
+   * @param clientId - publiq client id.
+   * @param clientSecret - publiq client secret.
+   * @param now - Clock, injectable for tests.
+   */
+  constructor(
+    private readonly authUrl: string,
+    private readonly clientId: string,
+    private readonly clientSecret: string,
+    private readonly now: () => number = Date.now,
+  ) {}
+
+  async getToken(): Promise<string> {
+    if (this.cached && this.cached.expiresAt > this.now()) return this.cached.token;
+    this.pending ??= this.requestToken().finally(() => {
+      this.pending = undefined;
+    });
+    return this.pending;
+  }
+
+  invalidate(): void {
+    this.cached = undefined;
+  }
+
+  private async requestToken(): Promise<string> {
+    const response = await fetch(
+      new URL("/realms/uitid/protocol/openid-connect/token", this.authUrl),
+      {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          grant_type: "client_credentials",
+          client_id: this.clientId,
+          client_secret: this.clientSecret,
+        }),
+      },
+    );
+    if (!response.ok) {
+      // The OAuth error body may echo request details, so only its error code is surfaced.
+      const body = (await response.json().catch(() => ({}))) as { error?: string };
+      throw new PubliqApiError(response.status, {
+        title: "Could not obtain an access token",
+        detail: `The authorization server answered "${body.error ?? response.statusText}". Check UITDATABANK_CLIENT_ID and UITDATABANK_CLIENT_SECRET.`,
+      });
+    }
+    const body = (await response.json()) as TokenResponse;
+    this.cached = {
+      token: body.access_token,
+      expiresAt: this.now() + body.expires_in * 1000 - EXPIRY_MARGIN_MS,
+    };
+    return body.access_token;
+  }
+}

@@ -1,0 +1,202 @@
+{
+  "terms": [
+    {
+      "id": "0.50.4.0.0",
+      "domain": "eventtype",
+      "name": {
+        "nl": "Concert",
+        "fr": "Concert",
+        "de": "Konzert",
+        "en": "Concert"
+      },
+      "scope": ["events"]
+    },
+    {
+      "id": "0.54.0.0.0",
+      "domain": "eventtype",
+      "name": {
+        "nl": "Dansvoorstelling",
+        "fr": "Spectacle de danse",
+        "de": "Tanz-Performance",
+        "en": "Dance performance"
+      },
+      "scope": ["events"]
+    },
+    {
+      "id": "0.5.0.0.0",
+      "domain": "eventtype",
+      "name": {
+        "nl": "Festival",
+        "fr": "Festival",
+        "de": "Festival",
+        "en": "Festival"
+      },
+      "scope": ["events"]
+    },
+    {
+      "id": "0.50.6.0.0",
+      "domain": "eventtype",
+      "name": {
+        "nl": "Film",
+        "fr": "Cinéma",
+        "de": "Film",
+        "en": "Film"
+      },
+      "scope": ["events"]
+    },
+    {
+      "id": "0.55.0.0.0",
+      "domain": "eventtype",
+      "name": {
+        "nl": "Theatervoorstelling",
+        "fr": "Théâtre",
+        "de": "Theater",
+        "en": "Theatre"
+      },
+      "scope": ["events"]
+    },
+    {
+      "id": "0.6.0.0.0",
+      "domain": "eventtype",
+      "name": {
+        "nl": "Beurs",
+        "fr": "Foire",
+        "de": "Aktienmarkt",
+        "en": "Fair"
+      },
+      "scope": ["events"]
+    },
+    {
+      "id": "0.0.0.0.0",
+      "domain": "eventtype",
+      "name": {
+        "nl": "Tentoonstelling",
+        "fr": "Exposition",
+        "de": "Ausstellung",
+        "en": "Exhibition"
+      },
+      "scope": ["events"]
+    },
+    {
+      "id": "0.7.0.0.0",
+      "domain": "eventtype",
+      "name": {
+        "nl": "Begeleide uitstap of rondleiding",
+        "fr": "Visite ou excursion guidée",
+        "de": "Geführte Wanderung oder Tour",
+        "en": "Guided tour"
+      },
+      "scope": ["events"]
+    },
+    {
+      "id": "0.3.1.0.0",
+      "domain": "eventtype",
+      "name": {
+        "nl": "Lessenreeks",
+        "fr": "Série de cours",
+        "de": "Unterrichtsreihe",
+        "en": "Course series"
+      },
+      "scope": ["events"]
+    },
+    {
+      "id": "0.57.0.0.0",
+      "domain": "eventtype",
+      "name": {
+        "nl": "Kamp of vakantie",
+        "fr": "Camp ou séjour de vacances",
+        "de": "Camp oder Urlaub",
+        "en": "Camping"
+      },
+      "scope": ["events"]
+    },
+    {
+      "id": "1.0.2.0.0",
+      "domain": "theme",
+      "name": {
+        "nl": "Beeldhouwkunst",
+        "fr": "Sculpture",
+        "de": "Skulptur",
+        "en": "Sculpture"
+      },
+      "scope": ["events"]
+    },
+    {
+      "id": "1.7.6.0.0",
+      "domain": "theme",
+      "name": {
+        "nl": "Griezelfilm of horror",
+        "fr": "Films d'horreur ou d'épouvante",
+        "de": "Horror",
+        "en": "Horror"
+      },
+      "scope": ["events"]
+    },
+    {
+      "id": "1.64.0.0.0",
+      "domain": "theme",
+      "name": {
+        "nl": "Milieu en natuur",
+        "fr": "Environnement et nature",
+        "de": "Umwelt und Natur",
+        "en": "Environment and nature"
+      },
+      "scope": ["events"]
+    },
+    {
+      "id": "1.8.1.0.0",
+      "domain": "theme",
+      "name": {
+        "nl": "Klassieke muziek",
+        "fr": "Musique classique",
+        "de": "Klassische Musik",
+        "en": "Classical music"
+      },
+      "scope": ["events"]
+    },
+    {
+      "id": "1.8.2.0.0",
+      "domain": "theme",
+      "name": {
+        "nl": "Jazz en blues",
+        "fr": "Jazz et blues",
+        "de": "Jazz und Blues",
+        "en": "Jazz and blues"
+      },
+      "scope": ["events"]
+    },
+    {
+      "id": "1.8.3.1.0",
+      "domain": "theme",
+      "name": {
+        "nl": "Pop en rock",
+        "fr": "Pop et rock",
+        "de": "Pop und Rock",
+        "en": "Pop and rock"
+      },
+      "scope": ["events"]
+    },
+    {
+      "id": "1.42.0.0.0",
+      "domain": "theme",
+      "name": {
+        "nl": "Creativiteit",
+        "fr": "Créativité",
+        "de": "Kreativität",
+        "en": "Creativity"
+      },
+      "scope": ["events"]
+    },
+    {
+      "id": "1.3.1.0.0",
+      "domain": "theme",
+      "name": {
+        "nl": "Tekst en muziektheater",
+        "fr": "Théâtre dramatique et musical",
+        "de": "Text und Musik",
+        "en": "Theatre and Musical theatre"
+      },
+      "scope": ["events"]
+    }
+  ]
+}

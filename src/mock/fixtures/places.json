@@ -1,0 +1,84 @@
+{
+  "places": [
+    {
+      "id": "787d7420-c06f-4935-b3c5-5cd5a1276796",
+      "mainLanguage": "nl",
+      "name": {
+        "nl": "Ancienne Belgique"
+      },
+      "address": {
+        "nl": {
+          "streetAddress": "Anspachlaan 110",
+          "postalCode": "1000",
+          "addressLocality": "Brussel",
+          "addressCountry": "BE"
+        }
+      },
+      "workflowStatus": "APPROVED"
+    },
+    {
+      "id": "3c2b5d4e-1f6a-4b8c-9d0e-7a1b2c3d4e5f",
+      "mainLanguage": "nl",
+      "name": {
+        "nl": "Het Depot"
+      },
+      "address": {
+        "nl": {
+          "streetAddress": "Martelarenplein 12",
+          "postalCode": "3000",
+          "addressLocality": "Leuven",
+          "addressCountry": "BE"
+        }
+      },
+      "workflowStatus": "APPROVED"
+    },
+    {
+      "id": "5e8f9a0b-2c3d-4e5f-8a9b-0c1d2e3f4a5b",
+      "mainLanguage": "nl",
+      "name": {
+        "nl": "Vooruit"
+      },
+      "address": {
+        "nl": {
+          "streetAddress": "Sint-Pietersnieuwstraat 23",
+          "postalCode": "9000",
+          "addressLocality": "Gent",
+          "addressCountry": "BE"
+        }
+      },
+      "workflowStatus": "APPROVED"
+    },
+    {
+      "id": "9a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "mainLanguage": "nl",
+      "name": {
+        "nl": "De Roma"
+      },
+      "address": {
+        "nl": {
+          "streetAddress": "Turnhoutsebaan 286",
+          "postalCode": "2140",
+          "addressLocality": "Antwerpen",
+          "addressCountry": "BE"
+        }
+      },
+      "workflowStatus": "APPROVED"
+    },
+    {
+      "id": "b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e",
+      "mainLanguage": "nl",
+      "name": {
+        "nl": "Cultuurcentrum Brugge"
+      },
+      "address": {
+        "nl": {
+          "streetAddress": "Sint-Jakobsstraat 20",
+          "postalCode": "8000",
+          "addressLocality": "Brugge",
+          "addressCountry": "BE"
+        }
+      },
+      "workflowStatus": "APPROVED"
+    }
+  ]
+}
