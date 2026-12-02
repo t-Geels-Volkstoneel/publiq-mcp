@@ -8,13 +8,16 @@ type QueryParams = Record<string, string | number | boolean | string[] | undefin
 
 interface RequestOptions {
   query?: QueryParams;
+  /** Sent as JSON. */
   body?: unknown;
+  /** Sent as `multipart/form-data`, e.g. for an image upload. Takes the place of `body`. */
+  form?: FormData;
 }
 
 /**
  * Minimal JSON-over-HTTP client for one publiq API.
  *
- * Adds the bearer token, serializes JSON bodies, turns non-2xx responses into
+ * Adds the bearer token, serializes JSON (or multipart) bodies, turns non-2xx responses into
  * {@link PubliqApiError}, and retries exactly once with a fresh token on `401`,
  * as publiq's authentication docs prescribe for expired tokens.
  */
@@ -50,12 +53,19 @@ export class PubliqHttpClient {
     const headers: Record<string, string> = { accept: "application/json" };
     const token = await this.tokens?.getToken();
     if (token !== undefined) headers.authorization = `Bearer ${token}`;
-    if (options.body !== undefined) headers["content-type"] = "application/json";
+    let body: string | FormData | undefined;
+    if (options.form) {
+      // No content-type header: fetch sets it, including the multipart boundary.
+      body = options.form;
+    } else if (options.body !== undefined) {
+      headers["content-type"] = "application/json";
+      body = JSON.stringify(options.body);
+    }
 
     const fetched = await fetchWithTimeout(buildUrl(this.baseUrl, path, options.query), {
       method,
       headers,
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      body,
     });
     return { ...fetched, token };
   }

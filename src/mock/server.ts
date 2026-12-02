@@ -3,8 +3,10 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import type { AddressInfo } from "node:net";
 import type { ServiceUrls } from "../config.js";
 import { EventStore } from "./event-store.js";
+import { EVENT_GALLERY, ImageStore, MAX_IMAGE_BYTES } from "./image-store.js";
+import { OrganizerStore } from "./organizer-store.js";
 import { invalidSyntax, MockProblem, notFound, unauthorized } from "./problems.js";
-import { searchEvents, searchPlaces } from "./search.js";
+import { searchEvents, searchOrganizers, searchPlaces } from "./search.js";
 
 /** Credentials the mock accepts. They only work against the mock. */
 export const MOCK_CLIENT_ID = "mock-client-id";
@@ -26,6 +28,7 @@ export interface MockServer {
   /** Service URLs to configure the MCP server with; all point to this mock. */
   urls: ServiceUrls;
   store: EventStore;
+  organizers: OrganizerStore;
   close(): Promise<void>;
 }
 
@@ -33,7 +36,11 @@ export interface MockServer {
 interface Context {
   params: string[];
   query: URLSearchParams;
+  /** The JSON body, parsed; `undefined` for multipart requests. */
   body: unknown;
+  /** The raw body and its content type, for multipart requests. */
+  rawBody: Buffer;
+  contentType: string;
   /** The client the bearer token was issued to. */
   client: string;
 }
@@ -51,6 +58,8 @@ const TOKEN_PATHS = new Set(["/realms/uitid/protocol/openid-connect/token", "/oa
 
 /** Largest request body the mock accepts. Real event bodies are a few kilobytes. */
 const MAX_BODY_BYTES = 1_000_000;
+/** Image uploads may be larger: the image plus some room for the other form fields. */
+const MAX_UPLOAD_BYTES = MAX_IMAGE_BYTES + 100_000;
 
 /** Marker for handlers that answer `204 No Content`. */
 const NO_CONTENT = Symbol("no-content");
@@ -71,8 +80,10 @@ export async function startMockServer(options: MockServerOptions = {}): Promise<
   await new Promise<void>((resolve) => httpServer.listen(options.port ?? 0, "127.0.0.1", resolve));
   const { port } = httpServer.address() as AddressInfo;
   const baseUrl = `http://127.0.0.1:${port}`;
-  const store = new EventStore(baseUrl, now);
-  const routes = defineRoutes(store, now);
+  const images = new ImageStore(baseUrl);
+  const store = new EventStore(baseUrl, now, images);
+  const organizers = new OrganizerStore(baseUrl, images, now);
+  const routes = defineRoutes({ store, organizers, images }, now);
 
   httpServer.on("request", (request, response) => {
     void handle(request, response).catch((error: unknown) => {
@@ -93,10 +104,13 @@ export async function startMockServer(options: MockServerOptions = {}): Promise<
       throw new MockProblem({ status: 421, title: "Misdirected Request" });
     }
     const url = new URL(request.url ?? "/", baseUrl);
-    const rawBody = await readBody(request);
+    const rawBody = await readBody(
+      request,
+      url.pathname === "/images" ? MAX_UPLOAD_BYTES : MAX_BODY_BYTES,
+    );
 
     if (request.method === "POST" && TOKEN_PATHS.has(url.pathname)) {
-      issueToken(new URLSearchParams(rawBody), response);
+      issueToken(new URLSearchParams(rawBody.toString("utf8")), response);
       return;
     }
 
@@ -104,10 +118,13 @@ export async function startMockServer(options: MockServerOptions = {}): Promise<
     if (!match) throw notFound(`No mock route for ${request.method ?? "GET"} ${url.pathname}.`);
 
     const client = authenticate(match.route.auth, request.headers);
-    const result = match.route.handler({
+    const contentType = request.headers["content-type"] ?? "";
+    const result: unknown = await match.route.handler({
       params: match.params,
       query: url.searchParams,
-      body: parseJson(rawBody),
+      body: isMultipart(contentType) ? undefined : parseJson(rawBody.toString("utf8")),
+      rawBody,
+      contentType,
       client,
     });
     if (result === NO_CONTENT) send(response, 204);
@@ -153,6 +170,7 @@ export async function startMockServer(options: MockServerOptions = {}): Promise<
   return {
     urls: { auth: baseUrl, entry: baseUrl, search: baseUrl, taxonomy: baseUrl },
     store,
+    organizers,
     close: () =>
       new Promise((resolve, reject) => {
         httpServer.close((error) => (error ? reject(error) : resolve()));
@@ -164,7 +182,13 @@ function route(method: string, path: string, handler: Handler, auth: AuthRule = 
   return { method, pattern: new RegExp(`^${path}$`), handler, auth };
 }
 
-function defineRoutes(store: EventStore, now: () => Date): Route[] {
+interface Stores {
+  store: EventStore;
+  organizers: OrganizerStore;
+  images: ImageStore;
+}
+
+function defineRoutes({ store, organizers, images }: Stores, now: () => Date): Route[] {
   const EVENT = "/events/([^/]+)";
   /** Runs a change on an event the caller may edit, answering 204. */
   const edit =
@@ -290,6 +314,45 @@ function defineRoutes(store: EventStore, now: () => Date): Route[] {
       `${EVENT}/labels/([^/]+)`,
       edit(({ params }, event) => store.removeLabel(event, params[1] ?? "")),
     ),
+    route(
+      "POST",
+      `${EVENT}/images`,
+      edit(({ body }, event) => images.link(event, EVENT_GALLERY, body)),
+    ),
+    route(
+      "PUT",
+      `${EVENT}/images/main`,
+      edit(({ body }, event) => images.setMain(event, EVENT_GALLERY, body)),
+    ),
+    route(
+      "DELETE",
+      `${EVENT}/images/([^/]+)`,
+      edit(({ params }, event) => images.unlink(event, EVENT_GALLERY, params[1] ?? "")),
+    ),
+    route("POST", "/images", async ({ body, rawBody, contentType }) => {
+      const image = isMultipart(contentType)
+        ? images.upload(await parseForm(rawBody, contentType))
+        : images.importFromUrl(body);
+      // The OpenAPI spec names the id `imageId`, the images guide `id`: send both.
+      return { "@id": image["@id"], imageId: image.id, id: image.id };
+    }),
+    route(
+      "GET",
+      "/organizers/?",
+      ({ query }) => searchOrganizers(organizers.all(), query),
+      "token-or-client-id",
+    ),
+    route("POST", "/organizers", ({ body, client }) => {
+      const organizer = organizers.create(body, client);
+      const id = organizer["@id"].split("/").at(-1);
+      return {
+        id,
+        organizerId: id,
+        url: organizer["@id"],
+        commandId: "00000000-0000-0000-0000-000000000000",
+      };
+    }),
+    route("GET", "/organizers/([^/]+)", ({ params }) => organizers.get(params[0] ?? ""), "public"),
   ];
 }
 
@@ -316,25 +379,48 @@ function isOwnHost(host: string | undefined, port: number): boolean {
 }
 
 /**
- * Reads the request body, refusing anything above {@link MAX_BODY_BYTES} with a 413.
+ * Reads the request body, refusing anything above `limit` bytes with a 413.
  * An oversized body is read to the end but not kept, so memory stays bounded and the client
  * still receives the 413 instead of a reset connection.
  */
-async function readBody(request: IncomingMessage): Promise<string> {
+async function readBody(request: IncomingMessage, limit: number): Promise<Buffer> {
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of request) {
     size += (chunk as Buffer).length;
-    if (size <= MAX_BODY_BYTES) chunks.push(chunk as Buffer);
+    if (size <= limit) chunks.push(chunk as Buffer);
   }
-  if (size > MAX_BODY_BYTES) {
+  if (size > limit) {
     throw new MockProblem({
       status: 413,
       title: "Payload Too Large",
-      detail: `Request bodies are limited to ${MAX_BODY_BYTES} bytes.`,
+      detail: `Request bodies are limited to ${limit} bytes.`,
     });
   }
-  return Buffer.concat(chunks).toString("utf8");
+  return Buffer.concat(chunks);
+}
+
+function isMultipart(contentType: string): boolean {
+  return contentType.toLowerCase().startsWith("multipart/form-data");
+}
+
+/**
+ * Parses a `multipart/form-data` body with the platform's own parser. Its documentation advises
+ * a streaming parser for production servers; this mock only parses bodies it already capped at
+ * {@link MAX_UPLOAD_BYTES}, from a local client, so the built-in parser is enough.
+ */
+async function parseForm(rawBody: Buffer, contentType: string): Promise<FormData> {
+  try {
+    // oxlint-disable-next-line no-deprecated -- see the function comment.
+    return await new Response(rawBody, { headers: { "content-type": contentType } }).formData();
+  } catch {
+    throw new MockProblem({
+      type: "https://api.publiq.be/probs/body/invalid-syntax",
+      title: "Invalid body syntax",
+      status: 400,
+      detail: "The given request body could not be parsed as multipart/form-data.",
+    });
+  }
 }
 
 function parseJson(text: string): unknown {

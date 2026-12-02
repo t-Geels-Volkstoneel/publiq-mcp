@@ -51,11 +51,18 @@ export const invalidData = (schemaErrors: { jsonPointer: string; error: string }
   });
 
 /** Converts zod validation issues into the Entry API's `schemaErrors` format. */
-export function fromZodError(error: z.ZodError, pointerPrefix = ""): MockProblem {
+function fromZodError(error: z.ZodError, pointerPrefix = ""): MockProblem {
   return invalidData(
     error.issues.map((issue) => ({
       jsonPointer: `${pointerPrefix}/${issue.path.join("/")}`,
       error: issue.message,
     })),
   );
+}
+
+/** Parses a request body against a schema, answering `400 invalid-data` like the Entry API. */
+export function parseBody<T extends z.ZodType>(schema: T, body: unknown): z.infer<T> {
+  const result = schema.safeParse(body);
+  if (!result.success) throw fromZodError(result.error);
+  return result.data;
 }

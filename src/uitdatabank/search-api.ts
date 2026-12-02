@@ -2,7 +2,7 @@ import { z } from "zod";
 import { PubliqApiError } from "../http/errors.js";
 import type { PubliqHttpClient } from "../http/publiq-http-client.js";
 import type { WorkflowStatus } from "./schemas.js";
-import type { EventDocument, PagedCollection, PlaceDocument } from "./types.js";
+import type { EventDocument, OrganizerDocument, PagedCollection, PlaceDocument } from "./types.js";
 
 /** Filters for {@link SearchApi.searchEvents}. All are optional. */
 interface EventSearch {
@@ -27,6 +27,15 @@ interface EventSearch {
 interface PlaceSearch {
   text?: string;
   postalCode?: string;
+  limit?: number;
+}
+
+/** Filters for {@link SearchApi.searchOrganizers}. */
+interface OrganizerSearch {
+  /** Matches names that start with, or contain a word starting with, this text. */
+  name?: string;
+  /** Exact website; publiq ignores differences such as `www.` or a trailing slash. */
+  website?: string;
   limit?: number;
 }
 
@@ -61,6 +70,14 @@ export class SearchApi {
       query: { ...search, embed: true },
     });
     return parsePage<PlaceDocument>(response);
+  }
+
+  /** See https://docs.publiq.be/docs/uitdatabank/entry-api/organizers/finding-and-reusing-organizers. */
+  async searchOrganizers(search: OrganizerSearch): Promise<PagedCollection<OrganizerDocument>> {
+    const response = await this.http.request("GET", "/organizers/", {
+      query: { ...search, embed: true },
+    });
+    return parsePage<OrganizerDocument>(response);
   }
 }
 

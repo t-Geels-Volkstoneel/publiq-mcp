@@ -8,8 +8,21 @@ afterEach(async () => {
   harness = undefined;
 });
 
-const READ_TOOLS = ["get_event", "list_event_types", "search_events", "search_places"];
-const WRITE_TOOLS = ["create_event", "delete_event", "publish_event", "update_event"];
+const READ_TOOLS = [
+  "get_event",
+  "list_event_types",
+  "search_events",
+  "search_organizers",
+  "search_places",
+];
+const WRITE_TOOLS = [
+  "create_event",
+  "create_organizer",
+  "delete_event",
+  "publish_event",
+  "update_event",
+  "upload_image",
+];
 
 describe("MCP server surface", () => {
   it("offers read and write tools, with the delete marked destructive", async () => {

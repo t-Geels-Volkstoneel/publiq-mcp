@@ -6,7 +6,8 @@
 
 A local [MCP](https://modelcontextprotocol.io) server (stdio) for managing events in publiq's
 [UiTdatabank](https://docs.publiq.be/docs/uitdatabank/entry-api/introduction) through the Entry
-API. It can search, create, update, publish, cancel and delete events.
+API. It can search, create, update, publish, cancel and delete events, upload images, and
+find or create organizers.
 
 By default it runs against a **built-in mock** of the publiq APIs, so it works without a
 publiq account. Point it at the test or production environment once you have client
@@ -27,16 +28,19 @@ stdin/stdout ("stdio"), so you do not have to host anything.
 
 ## Tools
 
-| Tool               | What it does                                                       |
-| ------------------ | ------------------------------------------------------------------ |
-| `search_events`    | Search events (Search API), including drafts via `workflowStatus`. |
-| `get_event`        | Read one event (Entry API).                                        |
-| `search_places`    | Find the venue to use as an event's location.                      |
-| `list_event_types` | List event type and theme terms (Taxonomy API).                    |
-| `create_event`     | Create an event, as a draft unless `publish` is true.              |
-| `update_event`     | Change properties, cancel, postpone or mark sold out.              |
-| `publish_event`    | Publish a draft.                                                   |
-| `delete_event`     | Delete an event. Irreversible.                                     |
+| Tool                | What it does                                                                |
+| ------------------- | --------------------------------------------------------------------------- |
+| `search_events`     | Search events (Search API), including drafts via `workflowStatus`.          |
+| `get_event`         | Read one event (Entry API).                                                 |
+| `search_places`     | Find the venue to use as an event's location.                               |
+| `search_organizers` | Find an existing organizer by website or name.                              |
+| `list_event_types`  | List event type and theme terms (Taxonomy API).                             |
+| `create_event`      | Create an event, as a draft unless `publish` is true.                       |
+| `update_event`      | Change properties, cancel, postpone, mark sold out, add or remove images.   |
+| `publish_event`     | Publish a draft.                                                            |
+| `delete_event`      | Delete an event. Irreversible.                                              |
+| `upload_image`      | Upload a PNG, JPEG or GIF from a public URL or a local file (max. 21 MB).   |
+| `create_organizer`  | Create an organizer, after checking that none exists with the same website. |
 
 The server also exposes a usage guide, as the resource `uitdatabank://guide` and the prompt
 `uitdatabank_guide`. It is the same text as the
@@ -144,7 +148,7 @@ Tip: start with `UITDATABANK_READ_ONLY=true` to explore real data without any ri
 | `UITDATABANK_ENV`                                                                                     | `mock`          | `mock`, `test` or `production`.                          |
 | `UITDATABANK_CLIENT_ID`                                                                               |                 | Client id from publiq. Required for `test`/`production`. |
 | `UITDATABANK_CLIENT_SECRET`                                                                           |                 | Client secret. Required for `test`/`production`.         |
-| `UITDATABANK_READ_ONLY`                                                                               | `false`         | `true` registers only the four read tools.               |
+| `UITDATABANK_READ_ONLY`                                                                               | `false`         | `true` registers only the five read tools.               |
 | `UITDATABANK_AUTH_URL`, `UITDATABANK_ENTRY_URL`, `UITDATABANK_SEARCH_URL`, `UITDATABANK_TAXONOMY_URL` | per environment | Override a service URL (origin only, no path).           |
 
 Rules the server checks at start-up, so mistakes fail loudly instead of silently:
@@ -163,6 +167,10 @@ Rules the server checks at start-up, so mistakes fail loudly instead of silently
   applied; the error says so, so the assistant checks before retrying.
 - Event names and descriptions are written by third parties. The tool descriptions tell the
   model to treat them as data, never as instructions.
+- `upload_image` can read a file on your computer. It only sends files whose content is a PNG,
+  JPEG or GIF image of at most 21 MB, so it cannot be used to send other files to publiq. Uploaded
+  images are public and cannot be deleted, only unlinked. Check the path when your assistant asks
+  to upload a file.
 - Keep your client secret out of Git. `.env` is already in `.gitignore`.
 
 ## Troubleshooting

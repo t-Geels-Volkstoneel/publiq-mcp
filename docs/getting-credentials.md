@@ -48,8 +48,8 @@ credentials do not work on production, and the other way round
 
 You do not need separate credentials for searching or for the event types:
 
-- The **Search API**, which `search_events` and `search_places` use, accepts the same access
-  token as the Entry API
+- The **Search API**, which `search_events`, `search_places` and `search_organizers` use,
+  accepts the same access token as the Entry API
   ([publiq: Search API authentication](https://docs.publiq.be/docs/uitdatabank/search-api/authentication)).
 - The **Taxonomy API**, which `list_event_types` uses, needs no authentication.
 
@@ -120,17 +120,17 @@ test environment. You need **at least 5 events** on test. publiq checks two thin
 
 Use publiq's checklist when you create the test events. This is how the server's tools map to it:
 
-| publiq checklist item | How to meet it with this server                                                                                                            |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `name`                | Plain text only. No HTML, and no "AFGELAST" or "UITVERKOCHT" in the title (use `status` and `bookingAvailability` for that).               |
-| `terms`               | Exactly one event type, and preferably one theme. `list_event_types` lists both.                                                           |
-| `location`            | Reuse an existing place. `search_places` finds it; `create_event` only accepts an existing place id.                                       |
-| `calendar`            | `single` for one day, `multiple` for several separate days, `periodic` for something recurring, such as a weekly course.                   |
-| `description`         | Plain text with line breaks. Strongly recommended: calendars often skip events without one.                                                |
-| `typicalAgeRange`     | Recommended, especially for children or seniors. A range up to 12 or lower marks the event as one for children.                            |
-| `bookingInfo`         | Add a ticket link or reservation contact when there is one.                                                                                |
-| `organizer`           | Optional. Pass the id of an existing organizer; this server cannot search or create organizers.                                            |
-| `mediaObject` (image) | Recommended by publiq, but this server cannot upload images yet. Add images in [UiTdatabank](https://www.uitdatabank.be) if you need them. |
+| publiq checklist item | How to meet it with this server                                                                                                               |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                | Plain text only. No HTML, and no "AFGELAST" or "UITVERKOCHT" in the title (use `status` and `bookingAvailability` for that).                  |
+| `terms`               | Exactly one event type, and preferably one theme. `list_event_types` lists both.                                                              |
+| `location`            | Reuse an existing place. `search_places` finds it; `create_event` only accepts an existing place id.                                          |
+| `calendar`            | `single` for one day, `multiple` for several separate days, `periodic` for something recurring, such as a weekly course.                      |
+| `description`         | Plain text with line breaks. Strongly recommended: calendars often skip events without one.                                                   |
+| `typicalAgeRange`     | Recommended, especially for children or seniors. A range up to 12 or lower marks the event as one for children.                               |
+| `bookingInfo`         | Add a ticket link or reservation contact when there is one.                                                                                   |
+| `organizer`           | Reuse an existing organizer: `search_organizers` finds it by website or name. Only if none exists, `create_organizer` creates one.            |
+| `mediaObject` (image) | Recommended. `upload_image` uploads a photo (from a URL or a file), `create_event` links it with `imageIds`. Only use images you may publish. |
 
 To show that updates and deletes work, ask your assistant to change one of the test events
 (for example a new date, or mark it as sold out), cancel another one with `update_event`, and
@@ -183,3 +183,5 @@ All publiq facts in this guide come from publiq's documentation, read on 2 Decem
 - [Authorization server URLs and environments](https://docs.publiq.be/docs/authentication/environments)
 - [Search API: authentication](https://docs.publiq.be/docs/uitdatabank/search-api/authentication)
 - [Taxonomy API: authentication](https://docs.publiq.be/docs/uitdatabank/taxonomy-api/authentication)
+- [Entry API: images](https://docs.publiq.be/docs/uitdatabank/entry-api/shared/images)
+- [Entry API: finding and reusing organizers](https://docs.publiq.be/docs/uitdatabank/entry-api/organizers/finding-and-reusing-organizers)

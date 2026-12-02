@@ -42,6 +42,7 @@ export const localizedNameSchema = z.partialRecord(
  * calendar would be a security risk for its visitors.
  */
 const webUrl = z.url({ protocol: /^https?$/, error: "Use an http or https URL." });
+export { webUrl as webUrlSchema };
 export type LocalizedText = z.infer<typeof localizedTextSchema>;
 
 /** ISO-8601 date-time with an offset, as the Entry API requires. */
@@ -179,6 +180,29 @@ export const contactPointSchema = z.object({
   url: z.array(webUrl).max(LIMITS.list).default([]),
 });
 export type ContactPoint = z.infer<typeof contactPointSchema>;
+
+/** Who holds the copyright on an image, shown as attribution. publiq allows 2–250 characters. */
+export const copyrightHolderSchema = z.string().trim().min(2).max(250);
+
+/** A postal address in one language, as on places and organizers. */
+export const addressSchema = z.object({
+  streetAddress: z
+    .string()
+    .trim()
+    .min(1)
+    .max(LIMITS.name * 2),
+  postalCode: z.string().trim().min(1).max(10),
+  addressLocality: z
+    .string()
+    .trim()
+    .min(1)
+    .max(LIMITS.name * 2),
+  addressCountry: z
+    .string()
+    .regex(/^[A-Z]{2}$/, "Use a two-letter ISO 3166 country code, e.g. BE.")
+    .default("BE"),
+});
+export type Address = z.infer<typeof addressSchema>;
 
 export const workflowStatusSchema = z.enum([
   "DRAFT",

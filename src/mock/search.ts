@@ -1,4 +1,10 @@
-import type { EventDocument, PagedCollection, PlaceDocument } from "../uitdatabank/types.js";
+import type {
+  EventDocument,
+  OrganizerDocument,
+  PagedCollection,
+  PlaceDocument,
+} from "../uitdatabank/types.js";
+import { sameWebsite } from "./organizer-store.js";
 import { MockProblem } from "./problems.js";
 
 const DEFAULT_LIMIT = 30;
@@ -61,11 +67,31 @@ export function searchPlaces(places: PlaceDocument[], params: URLSearchParams) {
   return page(matches, params, "Place");
 }
 
+/**
+ * Implements the subset of `GET /organizers/` that the MCP server uses: `name` matches from the start
+ * of any word in the name, `website` ignores `www.` and a trailing slash. Only `ACTIVE`
+ * organizers are returned, like Search API's default filter.
+ */
+export function searchOrganizers(organizers: OrganizerDocument[], params: URLSearchParams) {
+  const name = params.get("name")?.toLowerCase();
+  const website = params.get("website");
+  const matches = organizers.filter(
+    (organizer) =>
+      organizer.workflowStatus === "ACTIVE" &&
+      (!name ||
+        Object.values(organizer.name).some((value) =>
+          ` ${value.toLowerCase()}`.includes(` ${name}`),
+        )) &&
+      (!website || sameWebsite(organizer.url, website)),
+  );
+  return page(matches, params, "Organizer");
+}
+
 /** Applies paging, and returns only references unless `embed=true`, like Search API. */
 function page<T extends { "@id": string }>(
   items: T[],
   params: URLSearchParams,
-  type: "Event" | "Place",
+  type: "Event" | "Place" | "Organizer",
 ) {
   const start = pagingParam(params, "start", 0);
   const limit = Math.min(pagingParam(params, "limit", DEFAULT_LIMIT), MAX_LIMIT);

@@ -115,6 +115,18 @@ describe("mock accepts every documented variant", () => {
     expect(response.status).toBe(201);
     expect(body.eventId).toBe(body.id);
   });
+
+  it("creates organizers in the deprecated format of the create guide (website, string name)", async () => {
+    mock = await startMockServer();
+    const organizer = mock.organizers.create(
+      { mainLanguage: "nl", website: "https://nieuw.example.com", name: "Nieuwe vzw" },
+      `${MOCK_CLIENT_ID}@clients`,
+    );
+    expect(organizer).toMatchObject({
+      url: "https://nieuw.example.com",
+      name: { nl: "Nieuwe vzw" },
+    });
+  });
 });
 
 /** An EntryApi whose HTTP client returns a canned response. */
@@ -134,6 +146,29 @@ describe("client accepts every documented variant", () => {
     await expect(entryApiAnswering({ eventId: "b", url: "u" }).createEvent(event)).resolves.toEqual(
       { id: "b", url: "u" },
     );
+  });
+
+  it("reads the image id from imageId (OpenAPI spec) or id (images guide)", async () => {
+    const source = { url: "https://example.com/a.png" };
+    const metadata = { description: "d", copyrightHolder: "cc", language: "nl" } as const;
+    const url = "https://io-test.uitdatabank.be/images/a";
+    for (const response of [
+      { "@id": url, imageId: "a" },
+      { "@id": url, id: "a" },
+    ]) {
+      // oxlint-disable-next-line no-await-in-loop -- two independent cases, kept readable.
+      await expect(entryApiAnswering(response).uploadImage(source, metadata)).resolves.toEqual({
+        id: "a",
+        url,
+      });
+    }
+  });
+
+  it("reads the new organizer id from id, or from the deprecated organizerId", async () => {
+    const organizer = { mainLanguage: "nl" } as never;
+    await expect(
+      entryApiAnswering({ organizerId: "o", url: "u" }).createOrganizer(organizer),
+    ).resolves.toEqual({ id: "o", url: "u" });
   });
 
   it("summarizes events whose location is embedded or only a reference", () => {
