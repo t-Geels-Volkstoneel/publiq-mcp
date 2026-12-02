@@ -162,6 +162,25 @@ export const priceInfoSchema = z
   });
 export type PriceInfo = z.infer<typeof priceInfoSchema>;
 
+/**
+ * The name UiTdatabank gives a base price sent without one on `POST /events`.
+ * `PUT /events/{id}/price-info` does not fill it in, although the schema says it does: publiq's
+ * test environment answers a nameless base price with a 500.
+ */
+const DEFAULT_BASE_PRICE_NAME = {
+  nl: "Basistarief",
+  fr: "Tarif de base",
+  en: "Base tariff",
+  de: "Basisrate",
+} as const;
+
+/** Gives a nameless base price {@link DEFAULT_BASE_PRICE_NAME}; other entries stay as they are. */
+export function withBasePriceName(priceInfo: PriceInfo): PriceInfo {
+  return priceInfo.map((price) =>
+    price.category === "base" && !price.name ? { ...price, name: DEFAULT_BASE_PRICE_NAME } : price,
+  );
+}
+
 export const bookingInfoSchema = z
   .object({
     phone: nonBlank.optional(),

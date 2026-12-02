@@ -105,7 +105,10 @@ describe("event lifecycle", () => {
       status: { type: "Unavailable", reason: { nl: "Afgelast wegens storm." } },
       subEvent: [{ status: { type: "Unavailable" }, bookingAvailability: { type: "Unavailable" } }],
       typicalAgeRange: "12-",
-      priceInfo: [{ category: "base", price: 12, priceCurrency: "EUR" }],
+      // The price-info endpoint refuses a nameless base price, so the client adds the default.
+      priceInfo: [
+        { category: "base", price: 12, priceCurrency: "EUR", name: { nl: "Basistarief" } },
+      ],
       labels: ["zomer"],
     });
   });

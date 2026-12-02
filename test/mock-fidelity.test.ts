@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { EventStore } from "../src/mock/event-store.js";
+import { MockProblem } from "../src/mock/problems.js";
 import realEvent from "./fixtures/io-test-event.json" with { type: "json" };
 
 /**
@@ -44,5 +45,35 @@ describe("mock fidelity against a real io-test event", () => {
 
   it("derives the same calendar, status and availability values", () => {
     expect(pick(mocked)).toEqual(pick(realEvent));
+  });
+});
+
+describe("mock fidelity for price info", () => {
+  const store = new EventStore("https://io-test.uitdatabank.be");
+  const event = store.create(
+    { ...DOCS_EXAMPLE, priceInfo: [{ category: "base", price: 10, priceCurrency: "EUR" }] },
+    "client@clients",
+  );
+
+  it("names a nameless base price on create, like POST /events", () => {
+    expect(event.priceInfo).toEqual([
+      {
+        category: "base",
+        price: 10,
+        priceCurrency: "EUR",
+        name: { nl: "Basistarief", fr: "Tarif de base", en: "Base tariff", de: "Basisrate" },
+      },
+    ]);
+  });
+
+  it("answers a nameless base price on PUT price-info with a 500, like io-test", () => {
+    let thrown: unknown;
+    try {
+      store.setProperty(event, "priceInfo", [{ category: "base", price: 5, priceCurrency: "EUR" }]);
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toBeInstanceOf(MockProblem);
+    expect((thrown as MockProblem).problem.status).toBe(500);
   });
 });

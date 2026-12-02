@@ -10,15 +10,17 @@ import {
   priceInfoSchema,
   statusSchema,
   typicalAgeRangeSchema,
+  withBasePriceName,
   type BookingAvailability,
   type Calendar,
+  type PriceInfo,
   type Status,
 } from "../uitdatabank/schemas.js";
 import type { EventDocument, PlaceDocument, Term } from "../uitdatabank/types.js";
 import placesFixture from "./fixtures/places.json" with { type: "json" };
 import termsFixture from "./fixtures/terms.json" with { type: "json" };
 import { EVENT_GALLERY, ImageStore } from "./image-store.js";
-import { forbidden, invalidData, notFound, parseBody } from "./problems.js";
+import { basePriceWithoutName, forbidden, invalidData, notFound, parseBody } from "./problems.js";
 
 const referenceSchema = z.object({ "@id": z.string() });
 
@@ -134,7 +136,7 @@ export class EventStore {
       location: this.resolvePlace(input.location["@id"]),
       organizer: input.organizer,
       typicalAgeRange: input.typicalAgeRange ?? "-",
-      priceInfo: input.priceInfo,
+      priceInfo: input.priceInfo && withBasePriceName(input.priceInfo),
       bookingInfo: input.bookingInfo,
       contactPoint: input.contactPoint,
       labels: input.labels,
@@ -258,10 +260,18 @@ export class EventStore {
   setProperty(event: EventDocument, property: keyof typeof PROPERTY_SCHEMAS, body: unknown): void {
     const schema = PROPERTY_SCHEMAS[property];
     // typical-age-range wraps its value in an object; the other endpoints take the value itself.
-    event[property] =
+    const value =
       property === "typicalAgeRange"
         ? parseBody(z.object({ typicalAgeRange: schema }), body).typicalAgeRange
         : parseBody(schema, body);
+    // Unlike POST /events, the real price-info endpoint fills in no default base price name.
+    if (
+      property === "priceInfo" &&
+      (value as PriceInfo).some((price) => price.category === "base" && !price.name)
+    ) {
+      throw basePriceWithoutName();
+    }
+    event[property] = value;
   }
 
   /** The mock has no organizer fixtures, so any UUID is accepted as an organizer. */

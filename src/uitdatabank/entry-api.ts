@@ -10,6 +10,7 @@ import type {
   PriceInfo,
   Status,
 } from "./schemas.js";
+import { withBasePriceName } from "./schemas.js";
 import type { EventDocument, ImageMetadata, ImageSource, NewEvent, NewOrganizer } from "./types.js";
 
 /** Response of a create call: the new resource's id and URL. */
@@ -184,7 +185,9 @@ export class EntryApi {
   }
 
   async updatePriceInfo(eventId: string, priceInfo: PriceInfo): Promise<void> {
-    await this.http.request("PUT", eventPath(eventId, "/price-info"), { body: priceInfo });
+    await this.http.request("PUT", eventPath(eventId, "/price-info"), {
+      body: withBasePriceName(priceInfo),
+    });
   }
 
   async updateBookingInfo(eventId: string, bookingInfo: BookingInfo): Promise<void> {
