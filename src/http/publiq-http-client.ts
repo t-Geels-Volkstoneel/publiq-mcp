@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { PubliqApiError, type ProblemDetails } from "./errors.js";
 import { fetchWithTimeout } from "./fetch.js";
 import type { TokenProvider } from "./token-provider.js";
@@ -79,21 +80,59 @@ function parseJsonBody(response: Response, text: string): unknown {
     // A proxy or maintenance page can answer 200 with HTML: report it instead of a SyntaxError.
     throw new PubliqApiError(response.status, {
       title: "Unexpected response",
-      detail: `Expected JSON from ${response.url || "the publiq API"}, but the body could not be parsed.`,
+      // Origin and path only: the query string holds the model's search text.
+      detail: `Expected JSON from ${describeEndpoint(response.url)}, but the body could not be parsed.`,
     });
   }
 }
 
+/** Longest problem text passed on to the model; upstream text is untrusted and can be huge. */
+const MAX_PROBLEM_TEXT = 500;
+const MAX_SCHEMA_ERRORS = 20;
+
+const problemText = z
+  .string()
+  .transform((value) => value.slice(0, MAX_PROBLEM_TEXT))
+  .optional()
+  .catch(undefined);
+
+/**
+ * The RFC 7807 fields this client uses. Each field falls back to `undefined` when it has an
+ * unexpected shape, so a malformed error body can never crash the error handling itself.
+ */
+const problemSchema = z.object({
+  type: problemText,
+  title: problemText,
+  detail: problemText,
+  schemaErrors: z
+    .array(z.object({ jsonPointer: z.string().max(MAX_PROBLEM_TEXT), error: problemText }))
+    .transform((errors) =>
+      errors.slice(0, MAX_SCHEMA_ERRORS).map((schemaError) => ({
+        jsonPointer: schemaError.jsonPointer,
+        error: schemaError.error ?? "invalid",
+      })),
+    )
+    .optional()
+    .catch(undefined),
+});
+
 /** Parses an error body as RFC 7807 problem details, or synthesizes one (e.g. for HTML pages). */
 function parseProblem(response: Response, text: string): ProblemDetails {
-  const fallback = { status: response.status, title: response.statusText || "Request failed" };
+  const fallback = { title: response.statusText || "Request failed" };
+  let parsed: unknown;
   try {
-    const parsed: unknown = JSON.parse(text);
-    // `null`, a string or an array would crash the error formatting further on.
-    return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)
-      ? parsed
-      : fallback;
+    parsed = JSON.parse(text);
   } catch {
     return fallback;
   }
+  const problem = problemSchema.safeParse(parsed);
+  if (!problem.success) return fallback;
+  return { ...problem.data, title: problem.data.title ?? fallback.title };
+}
+
+/** `https://host/path` without the query string, for error messages. */
+function describeEndpoint(url: string): string {
+  if (!url) return "the publiq API";
+  const parsed = new URL(url);
+  return `${parsed.origin}${parsed.pathname}`;
 }

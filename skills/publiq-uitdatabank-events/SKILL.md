@@ -77,7 +77,7 @@ Call `get_event` first, then `update_event` with only the properties that change
 - **Sold out:** `bookingAvailability: { "type": "Unavailable" }`.
 - **Translate:** `name: { "fr": "…" }`, `description: { "en": "…" }`.
 - **New dates:** `calendar` replaces all dates at once.
-- **Labels:** `addLabels` / `removeLabels`.
+- **Labels:** `addLabels` / `removeLabels`, at most 20 per call, each label in only one of them.
 - **Contact, prices, booking:** `contactPoint`, `priceInfo` and `bookingInfo` replace the whole
   value. Take the current value from `get_event`, change it, and send it back complete.
 

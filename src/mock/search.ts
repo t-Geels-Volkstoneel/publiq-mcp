@@ -2,6 +2,8 @@ import type { EventDocument, PagedCollection, PlaceDocument } from "../uitdataba
 import { MockProblem } from "./problems.js";
 
 const DEFAULT_LIMIT = 30;
+/** Search API's own maximum page size. */
+const MAX_LIMIT = 2000;
 const PUBLISHED = ["READY_FOR_VALIDATION", "APPROVED"];
 /** Search API's wildcard that disables a default filter. */
 const ANY = "*";
@@ -65,8 +67,8 @@ function page<T extends { "@id": string }>(
   params: URLSearchParams,
   type: "Event" | "Place",
 ) {
-  const start = Number(params.get("start") ?? 0);
-  const limit = Number(params.get("limit") ?? DEFAULT_LIMIT);
+  const start = pagingParam(params, "start", 0);
+  const limit = Math.min(pagingParam(params, "limit", DEFAULT_LIMIT), MAX_LIMIT);
   const embed = params.get("embed") === "true";
   const member = items
     .slice(start, start + limit)
@@ -78,6 +80,21 @@ function page<T extends { "@id": string }>(
     totalItems: items.length,
     member,
   };
+}
+
+/** Reads `start` or `limit`: a whole number of at least 0, else a 400 like Search API. */
+function pagingParam(params: URLSearchParams, name: string, fallback: number): number {
+  const raw = params.get(name);
+  if (raw === null) return fallback;
+  const value = Number(raw);
+  if (!Number.isInteger(value) || value < 0) {
+    throw new MockProblem({
+      status: 400,
+      title: "Invalid query parameter",
+      detail: `${name} must be a whole number of 0 or more.`,
+    });
+  }
+  return value;
 }
 
 /**

@@ -49,6 +49,9 @@ type Route = { method: string; pattern: RegExp; handler: Handler; auth: AuthRule
  */
 const TOKEN_PATHS = new Set(["/realms/uitid/protocol/openid-connect/token", "/oauth/token"]);
 
+/** Largest request body the mock accepts. Real event bodies are a few kilobytes. */
+const MAX_BODY_BYTES = 1_000_000;
+
 /** Marker for handlers that answer `204 No Content`. */
 const NO_CONTENT = Symbol("no-content");
 
@@ -66,21 +69,29 @@ export async function startMockServer(options: MockServerOptions = {}): Promise<
 
   const httpServer = createServer();
   await new Promise<void>((resolve) => httpServer.listen(options.port ?? 0, "127.0.0.1", resolve));
-  const baseUrl = `http://127.0.0.1:${(httpServer.address() as AddressInfo).port}`;
+  const { port } = httpServer.address() as AddressInfo;
+  const baseUrl = `http://127.0.0.1:${port}`;
   const store = new EventStore(baseUrl, now);
   const routes = defineRoutes(store, now);
 
   httpServer.on("request", (request, response) => {
     void handle(request, response).catch((error: unknown) => {
+      // Unexpected errors go to stderr; the response carries no internals.
+      if (!(error instanceof MockProblem)) console.error("publiq mock:", error);
       const problem =
         error instanceof MockProblem
           ? error.problem
-          : { status: 500, title: "Internal mock error", detail: String(error) };
+          : { status: 500, title: "Internal mock error", detail: "See the mock's log." };
       send(response, problem.status, problem, "application/problem+json");
     });
   });
 
   async function handle(request: IncomingMessage, response: ServerResponse): Promise<void> {
+    // Only answer requests addressed to this mock, so a web page that rebinds its own domain
+    // name to 127.0.0.1 (DNS rebinding) cannot use it.
+    if (!isOwnHost(request.headers.host, port)) {
+      throw new MockProblem({ status: 421, title: "Misdirected Request" });
+    }
     const url = new URL(request.url ?? "/", baseUrl);
     const rawBody = await readBody(request);
 
@@ -114,6 +125,10 @@ export async function startMockServer(options: MockServerOptions = {}): Promise<
         error_description: "Invalid client credentials",
       });
       return;
+    }
+    // Forget expired tokens, so a long-running mock does not grow without bound.
+    for (const [issued, { expiresAt }] of tokens) {
+      if (expiresAt <= now().getTime()) tokens.delete(issued);
     }
     const token = randomUUID();
     tokens.set(token, {
@@ -282,14 +297,43 @@ function findRoute(routes: Route[], method: string, pathname: string) {
   for (const candidate of routes) {
     if (candidate.method !== method) continue;
     const match = candidate.pattern.exec(pathname);
-    if (match) return { route: candidate, params: match.slice(1).map(decodeURIComponent) };
+    if (match) return { route: candidate, params: match.slice(1).map(decodePathParam) };
   }
   return undefined;
 }
 
+/** Decodes a path parameter; malformed percent-encoding (`%zz`) is a 404, as on publiq. */
+function decodePathParam(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    throw notFound(`"${value}" is not a valid path segment.`);
+  }
+}
+
+function isOwnHost(host: string | undefined, port: number): boolean {
+  return host === `127.0.0.1:${port}` || host === `localhost:${port}`;
+}
+
+/**
+ * Reads the request body, refusing anything above {@link MAX_BODY_BYTES} with a 413.
+ * An oversized body is read to the end but not kept, so memory stays bounded and the client
+ * still receives the 413 instead of a reset connection.
+ */
 async function readBody(request: IncomingMessage): Promise<string> {
   const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(chunk as Buffer);
+  let size = 0;
+  for await (const chunk of request) {
+    size += (chunk as Buffer).length;
+    if (size <= MAX_BODY_BYTES) chunks.push(chunk as Buffer);
+  }
+  if (size > MAX_BODY_BYTES) {
+    throw new MockProblem({
+      status: 413,
+      title: "Payload Too Large",
+      detail: `Request bodies are limited to ${MAX_BODY_BYTES} bytes.`,
+    });
+  }
   return Buffer.concat(chunks).toString("utf8");
 }
 

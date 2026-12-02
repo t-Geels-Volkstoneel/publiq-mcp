@@ -11,10 +11,37 @@ const LANGUAGES = ["nl", "fr", "de", "en"] as const;
 export const languageSchema = z.enum(LANGUAGES).describe("Language code: nl, fr, de or en.");
 export type Language = z.infer<typeof languageSchema>;
 
-const nonBlank = z.string().trim().min(1);
+/**
+ * Upper bounds on model-supplied input. Real events stay far below them; they exist so a
+ * looping or manipulated model cannot send megabytes of data or thousands of requests.
+ */
+export const LIMITS = {
+  /** Longest description, reason or other free text, in characters. */
+  text: 20_000,
+  /** publiq's maximum length of an event name. */
+  name: 90,
+  /** Dates in a `multiple` calendar: more than one per day for a year. */
+  dates: 500,
+  /** Entries in short lists: prices, opening hours, phone numbers, labels per call. */
+  list: 20,
+} as const;
+
+const nonBlank = z.string().trim().min(1).max(LIMITS.text);
 
 /** A text with a value per language, e.g. `{ "nl": "Concert", "en": "Concert" }`. */
 export const localizedTextSchema = z.partialRecord(languageSchema, nonBlank);
+
+/** An event name per language, at most {@link LIMITS.name} characters each. */
+export const localizedNameSchema = z.partialRecord(
+  languageSchema,
+  z.string().trim().min(1).max(LIMITS.name),
+);
+
+/**
+ * A web address for people to open. Only http(s): `javascript:` or `data:` links on a public
+ * calendar would be a security risk for its visitors.
+ */
+const webUrl = z.url({ protocol: /^https?$/, error: "Use an http or https URL." });
 export type LocalizedText = z.infer<typeof localizedTextSchema>;
 
 /** ISO-8601 date-time with an offset, as the Entry API requires. */
@@ -84,19 +111,19 @@ export const calendarSchema = z.discriminatedUnion("calendarType", [
   }),
   z.object({
     calendarType: z.literal("multiple"),
-    subEvent: z.array(subEventSchema).min(2).describe("Two or more dates."),
+    subEvent: z.array(subEventSchema).min(2).max(LIMITS.dates).describe("Two or more dates."),
   }),
   z
     .object({
       calendarType: z.literal("periodic"),
       startDate: dateTime,
       endDate: dateTime,
-      openingHours: z.array(openingHoursSchema).optional(),
+      openingHours: z.array(openingHoursSchema).max(LIMITS.list).optional(),
     })
     .refine(datesInOrder, DATES_IN_ORDER),
   z.object({
     calendarType: z.literal("permanent"),
-    openingHours: z.array(openingHoursSchema).optional(),
+    openingHours: z.array(openingHoursSchema).max(LIMITS.list).optional(),
   }),
 ]);
 export type Calendar = z.infer<typeof calendarSchema>;
@@ -125,6 +152,7 @@ export const priceInfoSchema = z
     }),
   )
   .min(1)
+  .max(LIMITS.list)
   .refine((items) => items.filter((item) => item.category === "base").length === 1, {
     error: 'Exactly one price with category "base" is required.',
   })
@@ -137,7 +165,7 @@ export const bookingInfoSchema = z
   .object({
     phone: nonBlank.optional(),
     email: z.email().optional(),
-    url: z.url().optional(),
+    url: webUrl.optional(),
     urlLabel: localizedTextSchema.optional(),
     availabilityStarts: dateTime.optional(),
     availabilityEnds: dateTime.optional(),
@@ -146,9 +174,9 @@ export const bookingInfoSchema = z
 export type BookingInfo = z.infer<typeof bookingInfoSchema>;
 
 export const contactPointSchema = z.object({
-  phone: z.array(nonBlank).default([]),
-  email: z.array(z.email()).default([]),
-  url: z.array(z.url()).default([]),
+  phone: z.array(nonBlank).max(LIMITS.list).default([]),
+  email: z.array(z.email()).max(LIMITS.list).default([]),
+  url: z.array(webUrl).max(LIMITS.list).default([]),
 });
 export type ContactPoint = z.infer<typeof contactPointSchema>;
 

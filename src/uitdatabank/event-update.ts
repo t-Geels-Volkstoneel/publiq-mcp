@@ -51,17 +51,21 @@ interface UpdateStep {
  * @param entryApi - Entry API client.
  * @param eventId - Id of the event to change.
  * @param changes - The properties to change.
+ * @param signal - Aborted when the MCP client cancels the call; remaining steps are skipped.
  */
 export async function applyEventUpdate(
   entryApi: EntryApi,
   eventId: string,
   changes: EventChanges,
+  signal?: AbortSignal,
 ): Promise<EventUpdateResult> {
   const steps = planSteps(entryApi, eventId, changes);
   const applied: string[] = [];
 
   for (const [index, step] of steps.entries()) {
     try {
+      // The client gave up: stop instead of changing the event after it stopped listening.
+      signal?.throwIfAborted();
       // Sequential on purpose: stop at the first failure and report exactly what was applied.
       // oxlint-disable-next-line no-await-in-loop
       await step.run();

@@ -75,10 +75,10 @@ export class ClientCredentialsTokenProvider implements TokenProvider {
     );
     if (!response.ok) {
       // The OAuth error body may echo request details, so only its error code is surfaced.
-      const body = parseJson(text) as { error?: string } | null | undefined;
+      const body = parseJson(text) as { error?: unknown } | null | undefined;
       throw new PubliqApiError(response.status, {
         title: "Could not obtain an access token",
-        detail: `The authorization server answered "${body?.error ?? response.statusText}". Check UITDATABANK_CLIENT_ID and UITDATABANK_CLIENT_SECRET.`,
+        detail: `The authorization server answered "${oauthErrorCode(body) ?? response.statusText}". Check UITDATABANK_CLIENT_ID and UITDATABANK_CLIENT_SECRET.`,
       });
     }
     const parsed = tokenResponseSchema.safeParse(parseJson(text));
@@ -104,4 +104,10 @@ function parseJson(text: string): unknown {
   } catch {
     return undefined;
   }
+}
+
+/** The OAuth `error` code (e.g. `invalid_client`), if it looks like one. Anything else is dropped. */
+function oauthErrorCode(body: { error?: unknown } | null | undefined): string | undefined {
+  const code = body?.error;
+  return typeof code === "string" && /^[\w.-]{1,64}$/.test(code) ? code : undefined;
 }

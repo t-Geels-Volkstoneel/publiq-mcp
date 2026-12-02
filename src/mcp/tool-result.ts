@@ -1,9 +1,12 @@
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { PubliqApiError } from "../http/errors.js";
 
-/** Wraps a value as a successful tool result, serialized as readable JSON. */
+/**
+ * Wraps a value as a successful tool result, serialized as compact JSON. Models read it as
+ * easily as indented JSON, and full event documents are a third smaller without the indentation.
+ */
 export function jsonResult(value: unknown): CallToolResult {
-  return { content: [{ type: "text", text: JSON.stringify(value, null, 2) }] };
+  return { content: [{ type: "text", text: JSON.stringify(value) }] };
 }
 
 /** Wraps a message as a failed tool result, so the model sees the error and can correct itself. */

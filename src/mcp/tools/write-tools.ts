@@ -8,6 +8,8 @@ import {
   contactPointSchema,
   dateTimeSchema,
   languageSchema,
+  LIMITS,
+  localizedNameSchema,
   localizedTextSchema,
   priceInfoSchema,
   statusSchema,
@@ -21,14 +23,29 @@ import { errorResult, jsonResult, runTool } from "../tool-result.js";
 /** Term ids look like `0.50.4.0.0`: digits (and letters) separated by single dots. */
 const termId = z
   .string()
+  .max(40)
   .regex(/^\w+(\.\w+)*$/, "Use a term id from list_event_types, e.g. 0.50.4.0.0");
 /** Labels become part of a URL path, so `.` and `..` (which would change the path) are refused. */
 const label = z
   .string()
-  .trim()
-  .min(2)
-  .max(255)
-  .refine((value) => value !== "..", { error: '".." is not a valid label.' });
+  // NFC, so "é" typed as one or as two code points is the same label.
+  .transform((value) => value.normalize("NFC").trim())
+  .pipe(
+    z
+      .string()
+      .min(2)
+      .max(255)
+      .refine((value) => value !== "..", { error: '".." is not a valid label.' })
+      // Zero-width and control characters make labels that look alike but never match.
+      .refine((value) => !/[\p{Cf}\p{Cc}]/u.test(value), {
+        error: "Labels must not contain invisible or control characters.",
+      }),
+  );
+/** A list of distinct labels, capped so one call cannot fan out into thousands of requests. */
+const labels = z
+  .array(label)
+  .max(LIMITS.list)
+  .transform((values) => [...new Set(values)]);
 
 /** Registers the tools that change data in UiTdatabank. Skipped in read-only mode. */
 export function registerWriteTools(server: McpServer, { entryApi }: UitdatabankClients): void {
@@ -43,7 +60,12 @@ export function registerWriteTools(server: McpServer, { entryApi }: UitdatabankC
         "check with search_events whether the event exists before calling again.",
       inputSchema: {
         mainLanguage: languageSchema.default("nl"),
-        name: z.string().trim().min(1).max(90).describe("Plain-text title in the main language."),
+        name: z
+          .string()
+          .trim()
+          .min(1)
+          .max(LIMITS.name)
+          .describe("Plain-text title in the main language."),
         description: z
           .string()
           .trim()
@@ -59,7 +81,7 @@ export function registerWriteTools(server: McpServer, { entryApi }: UitdatabankC
         priceInfo: priceInfoSchema.optional(),
         bookingInfo: bookingInfoSchema.optional(),
         contactPoint: contactPointSchema.optional(),
-        labels: z.array(label).optional(),
+        labels: labels.optional(),
         publish: z
           .boolean()
           .default(false)
@@ -130,7 +152,7 @@ export function registerWriteTools(server: McpServer, { entryApi }: UitdatabankC
         "value, or the parts you leave out are removed.",
       inputSchema: {
         eventId: uuidSchema,
-        name: localizedTextSchema.optional(),
+        name: localizedNameSchema.optional(),
         description: localizedTextSchema.optional(),
         calendar: calendarSchema.optional(),
         status: statusSchema.optional(),
@@ -143,8 +165,8 @@ export function registerWriteTools(server: McpServer, { entryApi }: UitdatabankC
         themeId: termId.optional(),
         locationId: uuidSchema.optional(),
         organizerId: uuidSchema.optional(),
-        addLabels: z.array(label).optional(),
-        removeLabels: z.array(label).optional(),
+        addLabels: labels.optional(),
+        removeLabels: labels.optional(),
       },
       annotations: {
         readOnlyHint: false,
@@ -154,9 +176,17 @@ export function registerWriteTools(server: McpServer, { entryApi }: UitdatabankC
         openWorldHint: true,
       },
     },
-    ({ eventId, ...changes }) =>
+    ({ eventId, ...changes }, { signal }) =>
       runTool(async () => {
-        const result = await applyEventUpdate(entryApi, eventId, changes);
+        const conflicting = changes.addLabels?.filter((value) =>
+          changes.removeLabels?.includes(value),
+        );
+        if (conflicting?.length) {
+          return errorResult(
+            `Labels in both addLabels and removeLabels: ${conflicting.join(", ")}. Pick one.`,
+          );
+        }
+        const result = await applyEventUpdate(entryApi, eventId, changes, signal);
         if (result.applied.length === 0 && !result.failed) {
           return errorResult("Nothing to update: pass at least one property to change.");
         }

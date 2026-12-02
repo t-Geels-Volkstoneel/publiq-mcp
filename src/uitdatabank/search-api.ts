@@ -1,3 +1,5 @@
+import { z } from "zod";
+import { PubliqApiError } from "../http/errors.js";
 import type { PubliqHttpClient } from "../http/publiq-http-client.js";
 import type { WorkflowStatus } from "./schemas.js";
 import type { EventDocument, PagedCollection, PlaceDocument } from "./types.js";
@@ -38,7 +40,7 @@ export class SearchApi {
   async searchEvents(search: EventSearch): Promise<PagedCollection<EventDocument>> {
     const { workflowStatus, labels, ...rest } = search;
     const includesUnpublished = workflowStatus !== undefined && workflowStatus.length > 0;
-    return this.http.request("GET", "/events/", {
+    const response = await this.http.request("GET", "/events/", {
       query: {
         ...rest,
         embed: true,
@@ -51,9 +53,37 @@ export class SearchApi {
         availableTo: includesUnpublished ? "*" : undefined,
       },
     });
+    return parsePage<EventDocument>(response);
   }
 
   async searchPlaces(search: PlaceSearch): Promise<PagedCollection<PlaceDocument>> {
-    return this.http.request("GET", "/places/", { query: { ...search, embed: true } });
+    const response = await this.http.request("GET", "/places/", {
+      query: { ...search, embed: true },
+    });
+    return parsePage<PlaceDocument>(response);
   }
+}
+
+/**
+ * The parts of a Search API page the summaries rely on. Members are checked one by one, so a
+ * single odd document is left out instead of failing the whole search with a TypeError.
+ */
+const pageSchema = z.object({
+  itemsPerPage: z.number().catch(0),
+  totalItems: z.number(),
+  member: z.array(z.unknown()),
+});
+const memberSchema = z.looseObject({ "@id": z.string() });
+
+function parsePage<T>(response: unknown): PagedCollection<T> {
+  const page = pageSchema.safeParse(response);
+  if (!page.success) {
+    throw new PubliqApiError(200, {
+      title: "Unexpected response",
+      detail: "The Search API answered without totalItems and member.",
+    });
+  }
+  const member = page.data.member.filter((item) => memberSchema.safeParse(item).success);
+  // Only `@id` is checked here; the summaries read every other field defensively.
+  return { ...page.data, member: member as T[] };
 }

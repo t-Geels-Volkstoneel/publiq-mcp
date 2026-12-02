@@ -6,7 +6,7 @@ export function pickLanguage(
   text: LocalizedText | undefined,
   language: Language,
 ): string | undefined {
-  if (!text) return undefined;
+  if (!text || typeof text !== "object") return undefined;
   return text[language] ?? text.nl ?? Object.values(text)[0];
 }
 
@@ -32,8 +32,13 @@ export function summarizeEvent(event: EventDocument) {
     // The spec allows a bare reference, the real API embeds the place: support both.
     location:
       pickLanguage(event.location?.name, event.mainLanguage) ??
-      (event.location ? idFromReference(event.location["@id"]) : undefined),
-    eventType: event.terms?.find((term) => term.domain === "eventtype")?.label,
+      (typeof event.location?.["@id"] === "string"
+        ? idFromReference(event.location["@id"])
+        : undefined),
+    // Checked, not trusted: one malformed document must not break a whole search page.
+    eventType: Array.isArray(event.terms)
+      ? event.terms.find((term) => term.domain === "eventtype")?.label
+      : undefined,
     labels: event.labels,
   };
 }
