@@ -1,4 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import {
   addressSchema,
@@ -45,7 +45,7 @@ export function registerOrganizerAndImageTools(
         "create_event or create_organizer (imageIds), or update_event (addImages). Uploaded " +
         "images are public and cannot be deleted, only unlinked. Only upload images the user " +
         "has the right to publish.",
-      inputSchema: {
+      inputSchema: z.object({
         url: webUrlSchema
           .optional()
           .describe("Public http(s) URL of the image. publiq downloads it."),
@@ -68,7 +68,7 @@ export function registerOrganizerAndImageTools(
           .boolean()
           .optional()
           .describe("Whether the image was made with AI. Leave out when unknown."),
-      },
+      }),
       annotations: WRITE,
     },
     ({ url, filePath, ...metadata }) =>
@@ -92,7 +92,7 @@ export function registerOrganizerAndImageTools(
         "integration blocked. Call search_organizers by website and by name first. The website " +
         "must be unique; if an organizer with that website exists, this tool returns its id " +
         "instead of creating one.",
-      inputSchema: {
+      inputSchema: z.object({
         mainLanguage: languageSchema.default("nl"),
         name: z.string().trim().min(1).max(LIMITS.name).describe("Name in the main language."),
         website: webUrlSchema.describe("The organizer's own website. Required and unique."),
@@ -108,7 +108,7 @@ export function registerOrganizerAndImageTools(
         imageIds: imageIds
           .optional()
           .describe("Ids from upload_image; the first is the main image."),
-      },
+      }),
       annotations: WRITE,
     },
     (input) =>

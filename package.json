@@ -59,13 +59,14 @@
     "version-packages": "changeset version && tsx scripts/sync-plugin-version.ts"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@modelcontextprotocol/server": "^2.4.0",
     "tsx": "^4.23.15",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@changesets/changelog-git": "^1.0.1",
     "@changesets/cli": "^3.1.0",
+    "@modelcontextprotocol/client": "^2.4.0",
     "@types/node": "^22.20.7",
     "@vitest/coverage-v8": "^5.1.2",
     "ajv": "^8.20.0",
