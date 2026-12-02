@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
-import { ErrorCode } from "@modelcontextprotocol/sdk/types.js";
+import { ProtocolErrorCode } from "@modelcontextprotocol/client";
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { GUIDE_URI } from "../src/mcp/guide.js";
-import { SKILL_URI, SKILLS_EXTENSION } from "../src/mcp/skills.js";
+import { SKILL_URI } from "../src/mcp/skills.js";
 import { startHarness, type Harness } from "./harness.js";
 
 let harness: Harness | undefined;
@@ -74,7 +74,9 @@ describe("MCP server surface", () => {
   it("serves the guide as a skill through the MCP Skills extension", async () => {
     harness = await startHarness();
     const { client } = harness;
-    expect(client.getServerCapabilities()?.extensions?.[SKILLS_EXTENSION]).toEqual({});
+    expect(
+      client.getServerCapabilities()?.extensions?.["io.modelcontextprotocol/skills"],
+    ).toBeDefined();
     expect(client.getInstructions()).toContain(SKILL_URI);
 
     const skillEntry = z.object({
@@ -85,9 +87,7 @@ describe("MCP server surface", () => {
     const listed = await client.request(
       { method: "skills/list", params: {} },
       z.object({
-        resultType: z.literal("complete"),
         skills: z.array(skillEntry),
-        ttlMs: z.number(),
       }),
     );
     expect(listed.skills.map((skill) => skill.uri)).toEqual([SKILL_URI]);
@@ -117,6 +117,6 @@ describe("MCP server surface", () => {
         { method: "skills/get", params: { uri: "skill://other/SKILL.md" } },
         z.object({}),
       ),
-    ).rejects.toMatchObject({ code: ErrorCode.InvalidParams });
+    ).rejects.toMatchObject({ code: ProtocolErrorCode.InvalidParams });
   });
 });

@@ -47,8 +47,9 @@ The server also exposes a usage guide, as the resource `uitdatabank://guide` and
 [`publiq-uitdatabank-events` skill](skills/publiq-uitdatabank-events/SKILL.md), which the server
 also serves as `skill://publiq-uitdatabank-events/SKILL.md` through the
 [MCP Skills extension](https://skills.extensions.modelcontextprotocol.io/specification/beta/skills)
-(`io.modelcontextprotocol/skills`, with `skills/list` and `skills/get`). Clients that support
-skills over MCP load it without a separate install.
+(`io.modelcontextprotocol/skills`: `skills/list`, `skills/get` and `resources/directory/read`).
+Clients that support skills over MCP load it without a separate install. The server speaks both
+the 2025-11-25 and the 2026-07-28 revisions of MCP.
 
 ## Quick start (no publiq account needed)
 

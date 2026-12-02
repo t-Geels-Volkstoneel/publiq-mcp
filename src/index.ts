@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { ConfigError, loadConfig } from "./config.js";
 import { createClients } from "./mcp/clients.js";
 import { createServer } from "./mcp/server.js";
+import { loadSkillCatalog } from "./mcp/skills.js";
 import { MOCK_CLIENT_ID, MOCK_CLIENT_SECRET, startMockServer } from "./mock/server.js";
 
 /**
@@ -27,7 +28,12 @@ async function main(): Promise<void> {
     console.error(`publiq-uitdatabank MCP: running against the ${config.environment} environment.`);
   }
 
-  const server = createServer(clients, { readOnly: config.readOnly });
+  const skills = await loadSkillCatalog();
+  // serveStdio serves both 2025-era clients (initialize) and 2026-07-28 clients
+  // (server/discover), building one server per connection from this factory. A server connected
+  // straight to a StdioServerTransport would serve 2025-era clients only. See
+  // https://ts.sdk.modelcontextprotocol.io/v2/migration/support-2026-07-28
+  const handle = serveStdio(() => createServer(clients, { readOnly: config.readOnly, skills }));
 
   // An MCP client shuts a stdio server down by closing its stdin, then by sending SIGTERM.
   // The mock's HTTP server would otherwise keep the process alive after the client is gone.
@@ -37,7 +43,7 @@ async function main(): Promise<void> {
     if (shuttingDown) return;
     shuttingDown = true;
     try {
-      await server.close();
+      await handle.close();
       await closeMock?.();
     } finally {
       process.exit(0);
@@ -46,8 +52,6 @@ async function main(): Promise<void> {
   process.stdin.on("end", () => void shutdown());
   process.on("SIGINT", () => void shutdown());
   process.on("SIGTERM", () => void shutdown());
-
-  await server.connect(new StdioServerTransport());
 }
 
 main().catch((error: unknown) => {

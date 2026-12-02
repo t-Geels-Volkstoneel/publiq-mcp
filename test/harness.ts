@@ -1,8 +1,9 @@
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import { Client } from "@modelcontextprotocol/client";
+import { InMemoryTransport } from "@modelcontextprotocol/client";
+import type { CallToolResult } from "@modelcontextprotocol/client";
 import { createClients } from "../src/mcp/clients.js";
 import { createServer } from "../src/mcp/server.js";
+import { loadSkillCatalog } from "../src/mcp/skills.js";
 import {
   MOCK_CLIENT_ID,
   MOCK_CLIENT_SECRET,
@@ -52,13 +53,14 @@ export async function startHarness(options: { readOnly?: boolean } = {}): Promis
   const mock = await startMockServer();
   const server = createServer(createClients(mock.urls, MOCK_CLIENT_ID, MOCK_CLIENT_SECRET), {
     readOnly: options.readOnly ?? false,
+    skills: await loadSkillCatalog(),
   });
   const client = new Client({ name: "test-client", version: "1.0.0" });
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
   await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
 
   const call = async (name: string, args: Record<string, unknown> = {}) =>
-    (await client.callTool({ name, arguments: args })) as CallToolResult;
+    client.callTool({ name, arguments: args });
 
   return {
     client,

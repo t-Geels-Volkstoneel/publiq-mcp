@@ -1,9 +1,11 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { afterEach, describe, expect, it } from "vitest";
+import { z } from "zod";
 import { GUIDE_URI } from "../src/mcp/guide.js";
+import { SKILL_URI } from "../src/mcp/skills.js";
 
 interface PluginManifest {
   version: string;
@@ -27,7 +29,7 @@ afterEach(async () => {
 });
 
 /** Starts the plugin's server the way Claude Code does, with the plugin's default options. */
-async function connect(env: Record<string, string>): Promise<Client> {
+async function connect(env: Record<string, string>, protocolVersion?: string): Promise<Client> {
   const pluginRoot = fileURLToPath(new URL(".", ROOT)).replace(/[\\/]$/, "");
   const args = server.args.map((arg) => arg.replace("${CLAUDE_PLUGIN_ROOT}", pluginRoot));
   const transport = new StdioClientTransport({
@@ -36,7 +38,10 @@ async function connect(env: Record<string, string>): Promise<Client> {
     env: { PATH: process.env.PATH ?? "", ...env },
     stderr: "ignore",
   });
-  client = new Client({ name: "plugin-test", version: "1.0.0" });
+  client = new Client(
+    { name: "plugin-test", version: "1.0.0" },
+    protocolVersion ? { versionNegotiation: { mode: { pin: protocolVersion } } } : {},
+  );
   await client.connect(transport);
   return client;
 }
@@ -79,5 +84,20 @@ describe("Claude Code plugin", () => {
     const mcp = await connect({ UITDATABANK_ENV: "mock", UITDATABANK_READ_ONLY: "true" });
     const { tools } = await mcp.listTools();
     expect(tools.map((tool) => tool.name)).not.toContain("create_event");
+  });
+
+  it("serves 2026-07-28 clients, including the skill with its cache hint", async () => {
+    const mcp = await connect({ UITDATABANK_ENV: "mock" }, "2026-07-28");
+    expect(mcp.getNegotiatedProtocolVersion()).toBe("2026-07-28");
+
+    const listed = await mcp.request(
+      { method: "skills/list", params: {} },
+      z.object({
+        skills: z.array(z.object({ uri: z.string() })),
+        ttlMs: z.number(),
+      }),
+    );
+    expect(listed.skills.map((skill) => skill.uri)).toEqual([SKILL_URI]);
+    expect(listed.ttlMs).toBe(3_600_000);
   });
 });

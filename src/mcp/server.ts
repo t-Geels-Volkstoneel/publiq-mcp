@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import type { SkillCatalog } from "@modelcontextprotocol/server/ext/skills";
 import type { UitdatabankClients } from "./clients.js";
 import { registerGuide, SERVER_INSTRUCTIONS } from "./guide.js";
-import { registerSkills, SKILLS_EXTENSION } from "./skills.js";
 import { registerOrganizerAndImageTools } from "./tools/organizer-image-tools.js";
 import { registerReadTools } from "./tools/read-tools.js";
 import { registerWriteTools } from "./tools/write-tools.js";
@@ -18,6 +18,8 @@ const SERVER_VERSION = (
 interface ServerOptions {
   /** When true, only tools that read data are registered. */
   readOnly: boolean;
+  /** Skills served through the MCP Skills extension; load once with `loadSkillCatalog()`. */
+  skills: SkillCatalog;
 }
 
 /**
@@ -27,14 +29,11 @@ interface ServerOptions {
 export function createServer(clients: UitdatabankClients, options: ServerOptions): McpServer {
   const server = new McpServer(
     { name: SERVER_NAME, version: SERVER_VERSION },
-    {
-      instructions: SERVER_INSTRUCTIONS,
-      // An empty object declares the Skills extension without the optional directoryRead.
-      capabilities: { extensions: { [SKILLS_EXTENSION]: {} } },
-    },
+    { instructions: SERVER_INSTRUCTIONS },
   );
   registerGuide(server);
-  registerSkills(server);
+  // Registers the skill:// resources and skills/list and skills/get, and declares the extension.
+  options.skills.attach(server);
   registerReadTools(server, clients);
   if (!options.readOnly) {
     registerWriteTools(server, clients);

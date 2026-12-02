@@ -1,5 +1,9 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { SKILL_MARKDOWN, SKILL_URI } from "./skills.js";
+import { readFileSync } from "node:fs";
+import type { McpServer } from "@modelcontextprotocol/server";
+import { SKILL_URI } from "./skills.js";
+
+/** Resolves the same way from `src/mcp` (tsx, tests) and `dist/mcp` (published package). */
+const GUIDE_FILE = new URL("../../skills/publiq-uitdatabank-events/SKILL.md", import.meta.url);
 
 export const GUIDE_URI = "uitdatabank://guide";
 
@@ -17,7 +21,7 @@ export const SERVER_INSTRUCTIONS =
 /** Loads the usage guide: the SKILL.md body without its YAML front matter. */
 function loadGuide(): string {
   // `\r?\n` so the front matter is also stripped when Git checked the file out with CRLF.
-  return SKILL_MARKDOWN.replace(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n)+/, "");
+  return readFileSync(GUIDE_FILE, "utf8").replace(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n)+/, "");
 }
 
 /**

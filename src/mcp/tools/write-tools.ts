@@ -1,4 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { applyEventUpdate } from "../../uitdatabank/event-update.js";
 import {
@@ -60,7 +60,7 @@ export function registerWriteTools(server: McpServer, { entryApi }: UitdatabankC
         "search_organizers. The event is created as a DRAFT unless " +
         "publish is true. Returns the new event's id. Not idempotent: if a call times out, " +
         "check with search_events whether the event exists before calling again.",
-      inputSchema: {
+      inputSchema: z.object({
         mainLanguage: languageSchema.default("nl"),
         name: z
           .string()
@@ -100,7 +100,7 @@ export function registerWriteTools(server: McpServer, { entryApi }: UitdatabankC
         availableFrom: dateTimeSchema
           .optional()
           .describe("Only with publish: true. Show the event on calendars from then on."),
-      },
+      }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -161,7 +161,7 @@ export function registerWriteTools(server: McpServer, { entryApi }: UitdatabankC
         "bookingInfo are replaced as a whole: call get_event first and send the complete new " +
         "value, or the parts you leave out are removed. Images: addImages links images from " +
         "upload_image, mainImageId picks the one calendars show, removeImages unlinks.",
-      inputSchema: {
+      inputSchema: z.object({
         eventId: uuidSchema,
         name: localizedNameSchema.optional(),
         description: localizedTextSchema.optional(),
@@ -183,7 +183,7 @@ export function registerWriteTools(server: McpServer, { entryApi }: UitdatabankC
           .optional()
           .describe("Id of a linked (or just added) image to show first on calendars."),
         removeImages: imageIds.optional().describe("Ids of images to unlink from the event."),
-      },
+      }),
       annotations: {
         readOnlyHint: false,
         // calendar, contactPoint, priceInfo and bookingInfo overwrite existing values.
@@ -192,7 +192,7 @@ export function registerWriteTools(server: McpServer, { entryApi }: UitdatabankC
         openWorldHint: true,
       },
     },
-    ({ eventId, ...changes }, { signal }) =>
+    ({ eventId, ...changes }, { mcpReq: { signal } }) =>
       runTool(async () => {
         const conflict = findConflict(changes);
         if (conflict) return errorResult(conflict);
@@ -220,7 +220,7 @@ export function registerWriteTools(server: McpServer, { entryApi }: UitdatabankC
       description:
         "Publish a draft event so it appears on UiTinVlaanderen and other calendars " +
         "(workflowStatus READY_FOR_VALIDATION). Optionally only from availableFrom on.",
-      inputSchema: { eventId: uuidSchema, availableFrom: dateTimeSchema.optional() },
+      inputSchema: z.object({ eventId: uuidSchema, availableFrom: dateTimeSchema.optional() }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -243,7 +243,7 @@ export function registerWriteTools(server: McpServer, { entryApi }: UitdatabankC
         "Permanently delete an event (workflowStatus DELETED). This cannot be undone. Only for " +
         "duplicates or events entered by mistake: to call off an event, use update_event with " +
         "status Unavailable instead. Past events must not be deleted; they disappear by themselves.",
-      inputSchema: { eventId: uuidSchema },
+      inputSchema: z.object({ eventId: uuidSchema }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
