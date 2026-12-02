@@ -141,6 +141,12 @@ In short:
 
 Tip: start with `UITDATABANK_READ_ONLY=true` to explore real data without any risk of changing it.
 
+**Already entering events on uitdatabank.be with your own account?** Events this server creates
+belong to your integration, not to you. Read
+[Editing MCP events on uitdatabank.be](docs/editing-in-uitdatabank.md) to make them editable in
+the web interface (link them to your organisation), and why the server cannot edit the events you
+created yourself by default.
+
 ## Configuration
 
 | Variable                                                                                              | Default         | Meaning                                                  |

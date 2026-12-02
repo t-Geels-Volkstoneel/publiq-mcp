@@ -78,7 +78,11 @@ export function registerWriteTools(server: McpServer, { entryApi }: UitdatabankC
         themeId: termId.optional().describe("Recommended: one 'theme' term id."),
         locationId: uuidSchema.describe("Id of an existing place, from search_places."),
         calendar: calendarSchema,
-        organizerId: uuidSchema.optional(),
+        organizerId: uuidSchema
+          .optional()
+          .describe(
+            "Recommended. Managers of this organizer can then also edit the event on uitdatabank.be.",
+          ),
         typicalAgeRange: typicalAgeRangeSchema.optional(),
         priceInfo: priceInfoSchema.optional(),
         bookingInfo: bookingInfoSchema.optional(),

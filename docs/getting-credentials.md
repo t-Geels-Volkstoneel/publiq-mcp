@@ -168,9 +168,9 @@ Some advice for the first days on production:
 - Published events on production are public and appear on UiTinVlaanderen and many other
   calendars. Create drafts first, and publish only after you checked them.
 - Events created with this server belong to your **integration**, not to a person. People who
-  log in on [uitdatabank.be](https://www.uitdatabank.be) do not see them in their dashboard and
-  cannot edit them, unless you make them an owner. publiq explains how in
-  [this helpdesk article (Dutch)](https://helpdesk.publiq.be/hc/nl/articles/26125476448018-Hoe-kan-ik-mijn-organisatie-beheren)
+  log in on [uitdatabank.be](https://www.uitdatabank.be) can only edit them when the events are
+  linked to an organisation they manage. See
+  [Editing MCP events on uitdatabank.be](editing-in-uitdatabank.md)
   ([publiq: Entry API authentication](https://docs.publiq.be/docs/uitdatabank/entry-api/authentication)).
 
 ## Sources
