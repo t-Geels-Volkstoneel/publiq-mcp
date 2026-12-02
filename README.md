@@ -83,7 +83,40 @@ yours), and
 
 ## Connecting it to an assistant
 
-### Claude Code
+### Claude Code plugin (easiest)
+
+This repository is also a Claude Code plugin marketplace. The plugin starts the server for you
+and adds the usage guide as a skill, so you do not need to clone or build anything. You only need
+[Node.js](https://nodejs.org) 22.12 or newer.
+
+```bash
+claude plugin marketplace add t-Geels-Volkstoneel/publiq-mcp
+```
+
+```bash
+claude plugin install publiq-uitdatabank@publiq-mcp
+```
+
+Or, in Claude Code: `/plugin install publiq-uitdatabank --marketplace t-Geels-Volkstoneel/publiq-mcp`.
+
+When you enable the plugin, Claude Code asks for its settings. Change them later with `/config`
+(the client secret with `/plugin`):
+
+| Setting            | Default | Meaning                                                                                     |
+| ------------------ | ------- | ------------------------------------------------------------------------------------------- |
+| publiq environment | `mock`  | `mock`, `test` or `production`.                                                             |
+| Client id          | empty   | Required for `test` and `production`.                                                       |
+| Client secret      | empty   | Required for `test` and `production`. Stored in the system keychain, not in settings files. |
+| Read-only          | off     | Only offer the read tools.                                                                  |
+
+Nothing pre-built is shipped. When Claude Code installs or updates the plugin, it installs the
+dependencies pinned in `package-lock.json` without running any install scripts
+([docs](https://code.claude.com/docs/en/plugins/loading#node-js-package-dependencies)).
+`plugin/server.mjs` then runs the TypeScript in `src/` through tsx, so the code that runs is
+exactly the code in this repository. The plugin's version follows `package.json`: every release
+is offered to users as an update.
+
+### Claude Code (manual)
 
 ```bash
 claude mcp add --transport stdio publiq-uitdatabank -- node /absolute/path/to/publiq-mcp/dist/index.js
@@ -219,6 +252,8 @@ forms. `test/compatibility.test.ts` lists those cases.
 | `src/mock`        | A fake publiq that runs in memory, used by default and by the tests.                   |
 | `test`            | Vitest tests. Most start the mock and the MCP server and call tools end to end.        |
 | `skills`          | The usage guide, served to the model and installable as a skill.                       |
+| `.claude-plugin`  | Claude Code plugin manifest and marketplace file.                                      |
+| `plugin`          | Start script the Claude Code plugin runs: `src/` through tsx, no build.                |
 
 A tool call flows like this: `src/mcp/tools/*` validates the input with zod, calls a class in
 `src/uitdatabank`, which sends HTTP requests through `src/http`. The answer is reduced to a

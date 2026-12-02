@@ -1,0 +1,51 @@
+{
+  "name": "publiq-uitdatabank",
+  "version": "0.1.0",
+  "displayName": "publiq UiTdatabank",
+  "description": "Search, create, update, publish and cancel events in publiq's UiTdatabank (Entry API). Runs against a built-in mock until you enter publiq credentials.",
+  "author": { "name": "t-Geels-Volkstoneel", "url": "https://github.com/t-Geels-Volkstoneel" },
+  "homepage": "https://github.com/t-Geels-Volkstoneel/publiq-mcp#readme",
+  "repository": "https://github.com/t-Geels-Volkstoneel/publiq-mcp",
+  "license": "MIT",
+  "keywords": ["publiq", "uitdatabank", "uitinvlaanderen", "events", "mcp"],
+  "userConfig": {
+    "environment": {
+      "type": "string",
+      "title": "publiq environment",
+      "description": "mock: built-in fake, no account needed, data is lost when the session ends. test or production: the real publiq API, needs the client id and secret below.",
+      "options": ["mock", "test", "production"],
+      "default": "mock"
+    },
+    "client_id": {
+      "type": "string",
+      "title": "Client id",
+      "description": "Client id of your UiTdatabank Entry API integration on platform.publiq.be. Leave empty for mock.",
+      "default": ""
+    },
+    "client_secret": {
+      "type": "string",
+      "title": "Client secret",
+      "description": "Client secret of the same integration. Stored in the system keychain. Leave empty for mock.",
+      "sensitive": true,
+      "default": ""
+    },
+    "read_only": {
+      "type": "boolean",
+      "title": "Read-only",
+      "description": "Only offer the read tools (search and get), so nothing in UiTdatabank can be changed.",
+      "default": false
+    }
+  },
+  "mcpServers": {
+    "uitdatabank": {
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/plugin/server.mjs"],
+      "env": {
+        "UITDATABANK_ENV": "${user_config.environment}",
+        "UITDATABANK_CLIENT_ID": "${user_config.client_id}",
+        "UITDATABANK_CLIENT_SECRET": "${user_config.client_secret}",
+        "UITDATABANK_READ_ONLY": "${user_config.read_only}"
+      }
+    }
+  }
+}

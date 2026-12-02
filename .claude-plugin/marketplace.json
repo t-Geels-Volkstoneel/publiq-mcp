@@ -1,0 +1,12 @@
+{
+  "name": "publiq-mcp",
+  "description": "Claude Code plugin for publiq's UiTdatabank",
+  "owner": { "name": "t-Geels-Volkstoneel", "url": "https://github.com/t-Geels-Volkstoneel" },
+  "plugins": [
+    {
+      "name": "publiq-uitdatabank",
+      "source": "./",
+      "description": "Manage events in publiq's UiTdatabank: search, create, update, publish and cancel."
+    }
+  ]
+}
