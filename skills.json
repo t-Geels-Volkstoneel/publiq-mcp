@@ -1,0 +1,81 @@
+{
+  "$schema": "https://cdn.jsdelivr.net/npm/forward-nexus@3/schemas/skills.schema.json",
+  "schemaVersion": 1,
+  "agents": ["antigravity", "claude-code", "codex", "cursor", "github-copilot"],
+  "skills": {
+    "code-review": {
+      "source": "mattpocock/skills"
+    },
+    "codebase-design": {
+      "source": "mattpocock/skills"
+    },
+    "diagnosing-bugs": {
+      "source": "mattpocock/skills"
+    },
+    "domain-modeling": {
+      "source": "mattpocock/skills"
+    },
+    "grill-with-docs": {
+      "source": "mattpocock/skills"
+    },
+    "handoff": {
+      "source": "mattpocock/skills"
+    },
+    "implement": {
+      "source": "mattpocock/skills"
+    },
+    "improve-codebase-architecture": {
+      "source": "mattpocock/skills"
+    },
+    "ponytail": {
+      "source": "dietrichgebert/ponytail"
+    },
+    "research": {
+      "source": "mattpocock/skills"
+    },
+    "tdd": {
+      "source": "mattpocock/skills"
+    },
+    "thermo-nuclear-code-quality-review": {
+      "source": "taurgis/b2c-plugin-catalog-reducer"
+    },
+    "to-spec": {
+      "source": "mattpocock/skills"
+    },
+    "vitest-cli-testing-and-mocking": {
+      "source": "taurgis/b2c-plugin-catalog-reducer"
+    },
+    "web-research": {
+      "source": "taurgis/bonsai",
+      "version": "^3.2.0"
+    }
+  },
+  "instructions": {
+    ".github/instructions/web-research.instructions.md": {
+      "source": "taurgis/bonsai",
+      "version": "^4.1.0",
+      "agents": ["antigravity", "claude-code", "codex", "cursor", "github-copilot"],
+      "repoPath": ".github/instructions/web-research.instructions.md"
+    }
+  },
+  "customAgents": {
+    ".github/agents/official-docs-researcher.agent.md": {
+      "source": "taurgis/bonsai",
+      "version": "^4.2.0",
+      "agents": ["antigravity", "claude-code", "codex", "cursor", "github-copilot"],
+      "repoPath": ".github/agents/official-docs-researcher.agent.md"
+    },
+    ".github/agents/senior-code-reviewer.agent.md": {
+      "source": "taurgis/bonsai",
+      "version": "^1.0.0",
+      "agents": ["antigravity", "claude-code", "codex", "cursor", "github-copilot"],
+      "repoPath": ".github/agents/senior-code-reviewer.agent.md"
+    },
+    ".github/agents/senior-qa-engineer.agent.md": {
+      "source": "taurgis/bonsai",
+      "version": "^1.0.0",
+      "agents": ["antigravity", "claude-code", "codex", "cursor", "github-copilot"],
+      "repoPath": ".github/agents/senior-qa-engineer.agent.md"
+    }
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "@id": "https://io-test.uitdatabank.be/events/16d2d729-c199-4ccf-a70f-c11c32575992",
+  "@context": "/contexts/event",
+  "mainLanguage": "nl",
+  "name": {
+    "nl": "Voorbeeld @ Het Depot"
+  },
+  "location": {
+    "@id": "https://io-test.uitdatabank.be/places/787d7420-c06f-4935-b3c5-5cd5a1276796",
+    "name": {
+      "nl": "Ancienne Belgique",
+      "fr": "Ancienne Belgique",
+      "en": "Ancienne Belgique"
+    },
+    "address": {
+      "nl": {
+        "addressCountry": "BE",
+        "addressLocality": "Brussel",
+        "postalCode": "1000",
+        "streetAddress": "Anspachlaan 110"
+      },
+      "fr": {
+        "addressCountry": "BE",
+        "addressLocality": "Bruxelles",
+        "postalCode": "1000",
+        "streetAddress": "Boulevard Anspach 110"
+      },
+      "en": {
+        "addressCountry": "BE",
+        "addressLocality": "Brussels",
+        "postalCode": "1000",
+        "streetAddress": "boulevard Anspach 110"
+      }
+    }
+  },
+  "calendarType": "single",
+  "startDate": "2023-01-18T17:30:00+01:00",
+  "endDate": "2023-01-18T23:00:00+01:00",
+  "status": {
+    "type": "Available"
+  },
+  "bookingAvailability": {
+    "type": "Available"
+  },
+  "subEvent": [
+    {
+      "id": 0,
+      "status": {
+        "type": "Available"
+      },
+      "bookingAvailability": {
+        "type": "Available"
+      },
+      "startDate": "2023-01-18T17:30:00+01:00",
+      "endDate": "2023-01-18T23:00:00+01:00",
+      "@type": "Event"
+    }
+  ],
+  "availableTo": "2023-01-18T23:00:00+01:00",
+  "sameAs": [
+    "http://www.uitinvlaanderen.be/agenda/e/voorbeeld-het-depot/16d2d729-c199-4ccf-a70f-c11c32575992"
+  ],
+  "terms": [
+    {
+      "id": "0.50.4.0.0",
+      "label": "Concert",
+      "domain": "eventtype"
+    }
+  ],
+  "created": "2023-01-18T14:53:35+00:00",
+  "modified": "2023-01-18T14:53:35+00:00",
+  "creator": "[REDACTED_TOKEN]@clients",
+  "workflowStatus": "DRAFT",
+  "attendanceMode": "offline",
+  "typicalAgeRange": "-",
+  "audience": {
+    "audienceType": "everyone"
+  },
+  "languages": ["nl"],
+  "completedLanguages": ["nl"],
+  "production": null
+}

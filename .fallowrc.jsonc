@@ -1,0 +1,23 @@
+{
+  "$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
+  // bin entries from package.json are detected automatically; listed for clarity.
+  "entry": ["src/index.ts", "src/mock/cli.ts"],
+
+  // Same thresholds as taurgis/bonsai.
+  "health": {
+    "maxCyclomatic": 20,
+    "maxCognitive": 15,
+    "maxCrap": 30,
+    "coverage": "coverage/coverage-final.json",
+    "ignore": ["scripts/**", "test/**", "**/*.test.ts"],
+  },
+
+  "audit": {
+    "gate": "new-only",
+  },
+
+  "duplicates": {
+    "minTokens": 70,
+    "ignore": ["test/**"],
+  },
+}

@@ -1,0 +1,48 @@
+name: Release
+
+# Changesets release-PR flow: after CI succeeds on `main` and pending `.changeset/*.md` files
+# exist, changesets/action opens (or updates) a "Version Packages" PR that bumps the version
+# and writes CHANGELOG.md. This workflow does not publish to npm.
+#
+# Opening the PR needs one of:
+#   - Secret RELEASE_GITHUB_TOKEN: a fine-grained personal access token (or GitHub App token)
+#     for this repository with "Contents" and "Pull requests" read/write. Recommended: it works
+#     even when the organization blocks GITHUB_TOKEN from creating PRs, and CI also runs on
+#     the release PR (it does not for PRs opened with GITHUB_TOKEN).
+#   - Or "Allow GitHub Actions to create and approve pull requests" under the organization's
+#     Settings -> Actions -> General (a repository inherits this from its organization).
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency: ${{ github.workflow }}-${{ github.ref }}
+
+jobs:
+  release-pr:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.RELEASE_GITHUB_TOKEN || secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-node@v7
+        with:
+          # @changesets/cli 3 requires Node ^22.11 || ^24 || >=26.
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: changesets/action@v2
+        with:
+          version: npm run version-packages
+          title: "chore: release publiq-uitdatabank-mcp"
+          commit: "chore: release publiq-uitdatabank-mcp"
+        env:
+          GITHUB_TOKEN: ${{ secrets.RELEASE_GITHUB_TOKEN || secrets.GITHUB_TOKEN }}

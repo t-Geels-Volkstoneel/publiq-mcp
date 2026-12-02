@@ -1,0 +1,9 @@
+dist
+coverage
+.agents
+.claude
+.cursor
+.github/agents
+.github/instructions
+skills-lock.json
+package-lock.json

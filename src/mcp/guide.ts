@@ -1,0 +1,49 @@
+import { readFileSync } from "node:fs";
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+
+/** Resolves the same way from `src/mcp` (tsx, tests) and `dist/mcp` (published package). */
+const GUIDE_FILE = new URL("../../skills/publiq-uitdatabank-events/SKILL.md", import.meta.url);
+
+export const GUIDE_URI = "uitdatabank://guide";
+
+/** Short server instructions; clients add these to the model's context on connect. */
+export const SERVER_INSTRUCTIONS =
+  "Manages events in publiq's UiTdatabank (Entry API). Before creating an event, look up the " +
+  "location with search_places and the event type with list_event_types. Use update_event with " +
+  "status to cancel or postpone instead of deleting. Ask the user before publishing or deleting. " +
+  `For the full workflow, read the resource ${GUIDE_URI} or use the uitdatabank_guide prompt.`;
+
+/** Loads the usage guide: the SKILL.md body without its YAML front matter. */
+function loadGuide(): string {
+  return readFileSync(GUIDE_FILE, "utf8").replace(/^---\n[\s\S]*?\n---\n+/, "");
+}
+
+/**
+ * Exposes the usage guide in the two ways MCP clients support: as a resource clients can
+ * attach, and as a prompt users can invoke (e.g. as a slash command).
+ */
+export function registerGuide(server: McpServer): void {
+  const guide = loadGuide();
+
+  server.registerResource(
+    "uitdatabank_guide",
+    GUIDE_URI,
+    {
+      title: "UiTdatabank event management guide",
+      description: "How to use this server's tools to create, update, publish and cancel events.",
+      mimeType: "text/markdown",
+    },
+    (uri) => ({ contents: [{ uri: uri.href, mimeType: "text/markdown", text: guide }] }),
+  );
+
+  server.registerPrompt(
+    "uitdatabank_guide",
+    {
+      title: "UiTdatabank event management guide",
+      description: "Loads the guide on managing UiTdatabank events with this server.",
+    },
+    () => ({
+      messages: [{ role: "user", content: { type: "text", text: guide } }],
+    }),
+  );
+}

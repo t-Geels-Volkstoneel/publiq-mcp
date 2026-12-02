@@ -1,0 +1,61 @@
+import type { z } from "zod";
+import type { ProblemDetails } from "../http/errors.js";
+
+/** Thrown inside the mock to answer with an RFC 7807 problem, as the real publiq APIs do. */
+export class MockProblem extends Error {
+  constructor(readonly problem: ProblemDetails & { status: number }) {
+    super(problem.title);
+  }
+}
+
+const PROBLEM_BASE = "https://api.publiq.be/probs";
+
+export const unauthorized = () =>
+  new MockProblem({
+    type: `${PROBLEM_BASE}/auth/unauthorized`,
+    title: "Unauthorized",
+    status: 401,
+  });
+
+export const forbidden = (detail: string) =>
+  new MockProblem({
+    type: `${PROBLEM_BASE}/auth/forbidden`,
+    title: "Forbidden",
+    status: 403,
+    detail,
+  });
+
+export const notFound = (detail: string) =>
+  new MockProblem({
+    type: `${PROBLEM_BASE}/url/not-found`,
+    title: "Not Found",
+    status: 404,
+    detail,
+  });
+
+export const invalidSyntax = () =>
+  new MockProblem({
+    type: `${PROBLEM_BASE}/body/invalid-syntax`,
+    title: "Invalid body syntax",
+    status: 400,
+    detail: "The given request body could not be parsed as JSON.",
+  });
+
+/** A `400 invalid-data` problem with one schema error per failing JSON pointer. */
+export const invalidData = (schemaErrors: { jsonPointer: string; error: string }[]) =>
+  new MockProblem({
+    type: `${PROBLEM_BASE}/body/invalid-data`,
+    title: "Invalid body data",
+    status: 400,
+    schemaErrors,
+  });
+
+/** Converts zod validation issues into the Entry API's `schemaErrors` format. */
+export function fromZodError(error: z.ZodError, pointerPrefix = ""): MockProblem {
+  return invalidData(
+    error.issues.map((issue) => ({
+      jsonPointer: `${pointerPrefix}/${issue.path.join("/")}`,
+      error: issue.message,
+    })),
+  );
+}

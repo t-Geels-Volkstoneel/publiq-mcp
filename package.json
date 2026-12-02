@@ -1,0 +1,71 @@
+{
+  "name": "publiq-uitdatabank-mcp",
+  "version": "0.1.0",
+  "description": "MCP server for managing events in publiq's UiTdatabank via the Entry API",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "publiq-uitdatabank-mcp": "dist/index.js",
+    "publiq-uitdatabank-mock": "dist/mock/cli.js"
+  },
+  "files": [
+    "LICENSE",
+    "README.md",
+    "dist/**/*",
+    "skills"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && chmod +x dist/index.js dist/mock/cli.js",
+    "dev": "tsx src/index.ts",
+    "mock": "tsx src/mock/cli.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint --max-warnings 0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run --exclude \"test/contract/**\"",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "inspector": "npx @modelcontextprotocol/inspector node dist/index.js",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm test && npm run fallow",
+    "test:contract": "./scripts/fetch-publiq-schemas.sh && vitest run test/contract",
+    "prepare": "husky",
+    "fallow": "fallow",
+    "lint:health": "vitest run --coverage --exclude 'test/contract/**' && fallow",
+    "changeset": "changeset",
+    "changeset:status": "changeset status --verbose",
+    "version-packages": "changeset version"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@changesets/changelog-git": "^1.0.1",
+    "@changesets/cli": "^3.1.0",
+    "@types/node": "^26.6.11",
+    "@vitest/coverage-v8": "^5.1.2",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "fallow": "^3.52.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.6.3",
+    "oxlint": "^1.96.0",
+    "oxlint-tsgolint": "^7.0.2009",
+    "prettier": "^3.10.1",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  },
+  "lint-staged": {
+    "*.{ts,js}": [
+      "prettier --write",
+      "oxlint --max-warnings 0"
+    ],
+    "*.{json,jsonc,md,yml,yaml}": [
+      "prettier --write"
+    ]
+  }
+}
