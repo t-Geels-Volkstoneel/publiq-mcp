@@ -47,7 +47,8 @@ export async function readImageFile(path: string): Promise<{ file: Blob; fileNam
     bytes.every((byte, index) => data[index] === byte),
   )?.type;
   if (!type) throw new Error(`${path} is not a PNG, JPEG or GIF image.`);
-  return { file: new Blob([data], { type }), fileName: basename(path) };
+  // Copy into a Uint8Array: Buffer is backed by ArrayBufferLike, which BlobPart rejects.
+  return { file: new Blob([new Uint8Array(data)], { type }), fileName: basename(path) };
 }
 
 const tooLarge = (path: string) =>
