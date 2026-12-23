@@ -1,5 +1,12 @@
 # publiq-uitdatabank-mcp
 
+## 1.1.1
+
+### Patch Changes
+
+- aaeef72: Copy image file bytes into a Uint8Array before building the upload Blob, so TypeScript 7 accepts the Buffer.
+- 8046bbf: Serve the skill catalog through the MCP server constructor, which is how SDK 2.6 expects extensions to be wired.
+
 ## 1.1.0
 
 ### Minor Changes
