@@ -59,7 +59,7 @@
     "version-packages": "changeset version && tsx scripts/sync-plugin-version.ts"
   },
   "dependencies": {
-    "@modelcontextprotocol/server": "^2.4.0",
+    "@modelcontextprotocol/server": "^2.6.0",
     "tsx": "^4.23.15",
     "zod": "^4.6.7"
   },
