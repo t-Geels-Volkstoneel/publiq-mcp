@@ -32,14 +32,19 @@ interface ServerOptions {
  * Transport-agnostic: the caller connects it to stdio, or to an in-memory transport in tests.
  */
 export function createServer(clients: UitdatabankClients, options: ServerOptions): McpServer {
+  // Skills go in `extensions` so the SDK registers skill:// during construction.
+  // https://ts.sdk.modelcontextprotocol.io/v2/servers/skills
+  // The guide is a fixed URI (`uitdatabank://guide`), not a template, so it does not overlap
+  // those skill templates and does not need the wrap-the-extension registration order.
   const server = new McpServer(
     { name: SERVER_NAME, version: SERVER_VERSION },
-    { instructions: serverInstructions(options.skills !== undefined) },
+    {
+      instructions: serverInstructions(options.skills !== undefined),
+      ...(options.skills && { extensions: [options.skills] }),
+    },
   );
   if (options.skills) {
     registerGuide(server);
-    // Registers the skill:// resources and skills/list and skills/get, and declares the extension.
-    options.skills.attach(server);
   }
   registerReadTools(server, clients);
   if (!options.readOnly) {

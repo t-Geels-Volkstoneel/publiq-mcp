@@ -16,7 +16,7 @@ export const SKILL_URI = "skill://publiq-uitdatabank-events/SKILL.md";
 const SKILLS_DIR = fileURLToPath(new URL("../../skills", import.meta.url));
 
 /**
- * Loads the catalog once at start-up; attach it to every server with `catalog.attach(server)`.
+ * Loads the catalog once at start-up; pass it to every server in `extensions`.
  * `strict` turns any problem with a skill (bad front matter, a symlink) into a start-up error
  * instead of a skipped skill. The files only change with a new release, so clients may cache
  * listings and files for an hour.
