@@ -1,5 +1,13 @@
 # publiq-uitdatabank-mcp
 
+## 1.1.1
+
+### Patch Changes
+
+- aaeef72: Copy image file bytes into a Uint8Array before building the upload Blob, so TypeScript 7 accepts the Buffer.
+- d97e54f: Accept a booking `url` without `urlLabel`. publiq now fills in a default label when the label is omitted.
+- 8046bbf: Serve the skill catalog through the MCP server constructor, which is how SDK 2.6 expects extensions to be wired.
+
 ## 1.1.0
 
 ### Minor Changes
