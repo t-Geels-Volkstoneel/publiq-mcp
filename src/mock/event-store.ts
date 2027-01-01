@@ -12,6 +12,7 @@ import {
   typicalAgeRangeSchema,
   withBasePriceName,
   type BookingAvailability,
+  type BookingInfo,
   type Calendar,
   type PriceInfo,
   type Status,
@@ -144,7 +145,7 @@ export class EventStore {
       organizer: input.organizer,
       typicalAgeRange: input.typicalAgeRange ?? "-",
       priceInfo: input.priceInfo && withBasePriceName(input.priceInfo),
-      bookingInfo: input.bookingInfo,
+      bookingInfo: input.bookingInfo && withDefaultUrlLabel(input.bookingInfo),
       contactPoint: input.contactPoint,
       labels: input.labels,
       workflowStatus: input.workflowStatus ?? "DRAFT",
@@ -284,7 +285,8 @@ export class EventStore {
     ) {
       throw basePriceWithoutName();
     }
-    event[property] = value;
+    event[property] =
+      property === "bookingInfo" ? withDefaultUrlLabel(value as BookingInfo) : value;
   }
 
   /** The mock has no organizer fixtures, so any UUID is accepted as an organizer. */
@@ -396,6 +398,25 @@ function computeAvailableTo(event: EventDocument): string | undefined {
   if (event.calendarType === "permanent") return FAR_FUTURE;
   const endsAtStart = event.terms?.some((term) => ENDS_AT_START.has(term.id));
   return endsAtStart ? event.startDate : event.endDate;
+}
+
+/**
+ * Placeholder for publiq's default booking `urlLabel`. The docs say a default is filled in
+ * in all four languages when `url` is set without `urlLabel`, but they do not give the exact
+ * text. These are the first suggested values from
+ * https://docs.publiq.be/docs/uitdatabank/entry-api/shared/booking-and-contact-info#urllabel
+ */
+const DEFAULT_BOOKING_URL_LABEL = {
+  nl: "Koop tickets",
+  fr: "Achetez des tickets",
+  en: "Buy tickets",
+  de: "Tickets kaufen",
+} as const;
+
+/** Fills in {@link DEFAULT_BOOKING_URL_LABEL} when a url has no label; other booking info stays. */
+function withDefaultUrlLabel(bookingInfo: BookingInfo): BookingInfo {
+  if (!bookingInfo.url || bookingInfo.urlLabel) return bookingInfo;
+  return { ...bookingInfo, urlLabel: { ...DEFAULT_BOOKING_URL_LABEL } };
 }
 
 /** Drops `undefined` properties, so documents only contain what was set, as the real API does. */

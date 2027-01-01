@@ -119,6 +119,10 @@ describe("Entry API request bodies match publiq's official schemas", () => {
     });
     await harness.callJson("update_event", {
       eventId: id,
+      bookingInfo: { url: "https://example.com/tickets" },
+    });
+    await harness.callJson("update_event", {
+      eventId: id,
       calendar: {
         calendarType: "multiple",
         subEvent: [

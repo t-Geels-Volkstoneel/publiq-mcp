@@ -3,7 +3,7 @@
 # for the contract tests (npm run test:contract). Bump APIDOCS_COMMIT to check a newer spec.
 set -euo pipefail
 
-APIDOCS_COMMIT="c966bacee234af8689f1b01fc7b5e30e5a7ade9a"
+APIDOCS_COMMIT="32c2e9db1a31e2bb82fef6c4f198d88a0b5efb0a"
 TARGET="node_modules/.cache/publiq-apidocs"
 
 if [ -f "$TARGET/.commit" ] && [ "$(cat "$TARGET/.commit")" = "$APIDOCS_COMMIT" ]; then
