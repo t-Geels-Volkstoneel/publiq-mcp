@@ -60,6 +60,7 @@ When the server runs in read-only mode only the five search and read tools exist
 6. **Call `create_event`.** Name and description are plain text (no HTML, no "AFGELAST" or
    "UITVERKOCHT" in the title). Add `typicalAgeRange` (e.g. `"6-12"`, `"18-"`, `"-"` for all
    ages), `priceInfo` and `bookingInfo` when known: calendars often skip events without them.
+   `bookingInfo.urlLabel` is optional when a `url` is set; publiq then fills in a default label.
 7. **Publish** with `publish: true` on create, or later with `publish_event`. Confirm with the
    user before publishing; drafts are invisible to the public.
 

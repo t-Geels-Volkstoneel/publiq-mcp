@@ -181,16 +181,27 @@ export function withBasePriceName(priceInfo: PriceInfo): PriceInfo {
   );
 }
 
-export const bookingInfoSchema = z
-  .object({
-    phone: nonBlank.optional(),
-    email: z.email().optional(),
-    url: webUrl.optional(),
-    urlLabel: localizedTextSchema.optional(),
-    availabilityStarts: dateTime.optional(),
-    availabilityEnds: dateTime.optional(),
-  })
-  .refine((info) => !info.url || info.urlLabel, { error: "urlLabel is required when url is set." });
+/**
+ * Ticket booking details. `urlLabel` is optional even when `url` is set: publiq then fills in
+ * a default label in nl, fr, de and en. See
+ * https://docs.publiq.be/docs/uitdatabank/entry-api/shared/booking-and-contact-info#urllabel
+ */
+export const bookingInfoSchema = z.object({
+  phone: nonBlank.optional(),
+  email: z.email().optional(),
+  url: webUrl.optional(),
+  // Official urlLabel schema has minProperties: 1; an empty object is not a label.
+  urlLabel: localizedTextSchema
+    .refine((label) => Object.keys(label).length > 0, {
+      error: "urlLabel needs at least one language.",
+    })
+    .optional()
+    .describe(
+      "Button text per language. Optional even when url is set: publiq then supplies a default.",
+    ),
+  availabilityStarts: dateTime.optional(),
+  availabilityEnds: dateTime.optional(),
+});
 export type BookingInfo = z.infer<typeof bookingInfoSchema>;
 
 export const contactPointSchema = z.object({
